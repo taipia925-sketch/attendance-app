@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_root"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="horizontal" android:gravity="center_vertical" android:padding="8dp"
+    android:background="@drawable/widget_bg">
+  <TextView android:id="@+id/w_icon" android:layout_width="40dp" android:layout_height="40dp"
+      android:gravity="center" android:text="+" android:textColor="#FFFFFF" android:textSize="22sp" android:textStyle="bold"
+      android:background="@drawable/widget_btn_alt" />
+  <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+      android:orientation="vertical" android:layout_marginLeft="10dp">
+    <TextView android:id="@+id/w_title" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="Oggi" android:textColor="#FFFFFF" android:textSize="14sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" />
+    <TextView android:id="@+id/w_sub" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="" android:textColor="#C9D2EA" android:textSize="11.5sp" android:maxLines="1" android:ellipsize="end" />
+  </LinearLayout>
+  <TextView android:id="@+id/w_ok" android:layout_width="58dp" android:layout_height="40dp" android:layout_marginLeft="8dp"
+      android:gravity="center" android:text="OK" android:textColor="#FFFFFF" android:textSize="15sp" android:textStyle="bold"
+      android:background="@drawable/widget_btn_ok" />
+</LinearLayout>

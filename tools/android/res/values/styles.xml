@@ -2,5 +2,5 @@
 <resources>
     <!-- tema chiaro: la pagina web interna segue il tema del telefono (chiaro/scuro) -->
     <style name="AppTheme" parent="@android:style/Theme.DeviceDefault.Light.NoActionBar" />
-    <style name="QuickTheme" parent="@android:style/Theme.DeviceDefault.Light.Dialog" />
+    <style name="QuickTheme" parent="@android:style/Theme.DeviceDefault.Light.Dialog.NoActionBar" />
 </resources>

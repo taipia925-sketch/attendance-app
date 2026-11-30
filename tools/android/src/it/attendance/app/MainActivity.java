@@ -48,7 +48,7 @@ public class MainActivity extends Activity {
     static final String START = "https://" + HOST + "/index.html";
     static final String SITE = "https://taipia925-sketch.github.io/attendance-app/index.html";
     static final String XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-    static final int VERSION = 5;            // uguale a android:versionCode
+    static final int VERSION = 7;            // uguale a android:versionCode
     static final int REQ_FILE = 1, REQ_SAVE = 2;
 
     WebView web;

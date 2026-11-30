@@ -20,7 +20,8 @@ if [ ! -f "$KS" ]; then
 fi
 rm -rf apk && mkdir -p apk/classes apk/assets/www && cd apk
 cp "$REPO/index.html" "$REPO/icon-192.png" "$REPO/icon-512.png" assets/www/
-javac -nowarn -source 8 -target 8 -cp "$JAR_NEW" -d classes $(find "$HERE/src" -name '*.java') 2>&1 | grep -v "JAVA_TOOL_OPTIONS" || true
+JOUT="$(javac -encoding UTF-8 -nowarn -source 8 -target 8 -cp "$JAR_NEW" -d classes $(find "$HERE/src" -name '*.java') 2>&1 | grep -v "JAVA_TOOL_OPTIONS" || true)"
+if echo "$JOUT" | grep -q "error"; then echo "$JOUT"; echo "ERRORE DI COMPILAZIONE"; exit 1; fi
 dalvik-exchange --dex --min-sdk-version=24 --output=classes.dex classes
 aapt package -f -M "$HERE/AndroidManifest.xml" -S "$HERE/res" -A assets -I "$JAR" -F unsigned.apk
 aapt add unsigned.apk classes.dex >/dev/null

@@ -24,7 +24,11 @@ public class WidgetProvider extends AppWidgetProvider {
     static final String PREFS = "widget";
 
     @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
-        for (int id : ids) m.updateAppWidget(id, build(c));
+        for (int id : ids) m.updateAppWidget(id, build(c, m.getAppWidgetOptions(id)));
+    }
+
+    @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, android.os.Bundle opt) {
+        m.updateAppWidget(id, build(c, opt));
     }
 
     @Override public void onReceive(Context c, Intent i) {
@@ -41,7 +45,7 @@ public class WidgetProvider extends AppWidgetProvider {
         try {
             AppWidgetManager m = AppWidgetManager.getInstance(c);
             int[] ids = m.getAppWidgetIds(new ComponentName(c, WidgetProvider.class));
-            for (int id : ids) m.updateAppWidget(id, build(c));
+            for (int id : ids) m.updateAppWidget(id, build(c, m.getAppWidgetOptions(id)));
         } catch (Exception e) { }
     }
 
@@ -53,57 +57,71 @@ public class WidgetProvider extends AppWidgetProvider {
         return PendingIntent.getActivity(c, code, i, PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0));
     }
 
-    static RemoteViews build(Context c) {
-        RemoteViews v = new RemoteViews(c.getPackageName(), c.getResources().getIdentifier("widget", "layout", c.getPackageName()));
+    static void put(RemoteViews v, Context c, String id, String text) { v.setTextViewText(id(c, id), text); }
+
+    /* tre forme secondo la dimensione: icona (1×1), striscia (una riga), completo */
+    static RemoteViews build(Context c, android.os.Bundle opt) {
+        int w = opt != null ? opt.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250) : 250;
+        int h = opt != null ? opt.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 110) : 110;
+        int mode = w < 115 ? 0 : (h < 100 ? 1 : 2);
+        String pkg = c.getPackageName();
         SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         String tod = today();
         boolean done = false, hasTpl = false;
-        String sub = "", count = "", tplText = "";
+        String sub = "", count = "", tplText = "", shortCount = "";
         String head = new SimpleDateFormat("EEE d MMM", Locale.ITALIAN).format(new Date());
         try {
             String s = sp.getString("state", "");
             if (s.length() > 0) {
                 JSONObject o = new JSONObject(s);
-                boolean fresh = tod.equals(o.optString("date"));
-                if (fresh) {
+                if (tod.equals(o.optString("date"))) {
                     done = o.optBoolean("done", false);
                     sub = o.optString("summary", "");
-                    int f = o.optInt("filled", 0), w = o.optInt("work", 0);
-                    if (w > 0) count = f + (f == 1 ? " giorno compilato su " : " giorni compilati su ") + w;
+                    int f = o.optInt("filled", 0), wk = o.optInt("work", 0);
+                    if (wk > 0) { count = f + (f == 1 ? " giorno compilato su " : " giorni compilati su ") + wk; shortCount = f + "/" + wk; }
                 }
                 JSONObject t = o.optJSONObject("tpl");
                 if (t != null && t.optString("act").length() > 0) {
                     hasTpl = true;
-                    String act = t.optString("act");
-                    tplText = act.substring(0, 1) + act.substring(1).toLowerCase(Locale.ITALIAN);
+                    tplText = nice(t.optString("act"));
                     if (t.optString("nome").length() > 0) tplText += " · " + t.optString("nome");
                     if (t.optString("titolo").length() > 0) tplText += " · " + t.optString("titolo");
                 }
             }
         } catch (Exception e) { }
         if (tod.equals(sp.getString("okDate", ""))) { done = true; sub = sp.getString("okSummary", sub); }
-        v.setTextViewText(id(c, "w_head"), "Oggi · " + head);
-        v.setTextViewText(id(c, "w_count"), count);
-        if (done) {
-            v.setTextViewText(id(c, "w_title"), "Giornata inserita ✓");
-            v.setTextViewText(id(c, "w_sub"), sub.length() > 0 ? sub : "Gli orari li carichi a fine mese");
-            v.setViewVisibility(id(c, "w_ok"), View.GONE);
-            v.setTextViewText(id(c, "w_edit"), "Modifica");
-        } else if (hasTpl) {
-            v.setTextViewText(id(c, "w_title"), "Come l'ultima giornata?");
-            v.setTextViewText(id(c, "w_sub"), tplText);
-            v.setViewVisibility(id(c, "w_ok"), View.VISIBLE);
-            v.setTextViewText(id(c, "w_edit"), "Cambia");
-        } else {
-            v.setTextViewText(id(c, "w_title"), "Compila la giornata");
-            v.setTextViewText(id(c, "w_sub"), "Attività, commessa e denominazione. Gli orari a fine mese.");
-            v.setViewVisibility(id(c, "w_ok"), View.GONE);
-            v.setTextViewText(id(c, "w_edit"), "Compila");
-        }
-        Intent ok = new Intent(c, WidgetProvider.class).setAction(ACT_OK);
-        v.setOnClickPendingIntent(id(c, "w_ok"), PendingIntent.getBroadcast(c, 2, ok, PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0)));
-        v.setOnClickPendingIntent(id(c, "w_edit"), open(c, 1));
+        String layout = mode == 0 ? "widget_s" : mode == 1 ? "widget_m" : "widget";
+        RemoteViews v = new RemoteViews(pkg, c.getResources().getIdentifier(layout, "layout", pkg));
+        PendingIntent okPi = PendingIntent.getBroadcast(c, 2, new Intent(c, WidgetProvider.class).setAction(ACT_OK), PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0));
         v.setOnClickPendingIntent(id(c, "w_root"), open(c, 3));
+        if (mode == 0) {
+            put(v, c, "w_icon", done ? "✓" : "+"); put(v, c, "w_count", shortCount);
+            v.setInt(id(c, "w_root"), "setBackgroundResource", c.getResources().getIdentifier(done ? "widget_bg_ok" : "widget_bg_todo", "drawable", pkg));
+            return v;
+        }
+        if (mode == 1) {
+            put(v, c, "w_icon", done ? "✓" : "+");
+            put(v, c, "w_title", done ? "Giornata inserita" : (hasTpl ? "Oggi · come ieri?" : "Oggi · compila"));
+            put(v, c, "w_sub", done ? (sub.length() > 0 ? sub : "Orari a fine mese") : (hasTpl ? tplText : "Attività e commessa"));
+            v.setViewVisibility(id(c, "w_ok"), !done && hasTpl ? View.VISIBLE : View.GONE);
+            v.setOnClickPendingIntent(id(c, "w_ok"), okPi);
+            v.setOnClickPendingIntent(id(c, "w_icon"), open(c, 1));
+            return v;
+        }
+        put(v, c, "w_head", "Oggi · " + head); put(v, c, "w_count", count);
+        if (done) {
+            put(v, c, "w_title", "Giornata inserita ✓");
+            put(v, c, "w_sub", sub.length() > 0 ? sub : "Gli orari li carichi a fine mese");
+            v.setViewVisibility(id(c, "w_ok"), View.GONE); put(v, c, "w_edit", "Modifica");
+        } else if (hasTpl) {
+            put(v, c, "w_title", "Come l'ultima giornata?"); put(v, c, "w_sub", tplText);
+            v.setViewVisibility(id(c, "w_ok"), View.VISIBLE); put(v, c, "w_edit", "Cambia");
+        } else {
+            put(v, c, "w_title", "Compila la giornata"); put(v, c, "w_sub", "Attività, commessa e denominazione. Gli orari a fine mese.");
+            v.setViewVisibility(id(c, "w_ok"), View.GONE); put(v, c, "w_edit", "Compila");
+        }
+        v.setOnClickPendingIntent(id(c, "w_ok"), okPi);
+        v.setOnClickPendingIntent(id(c, "w_edit"), open(c, 1));
         return v;
     }
 
