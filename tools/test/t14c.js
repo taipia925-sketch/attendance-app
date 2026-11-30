@@ -1,0 +1,13 @@
+const { chromium } = require('/opt/node-tools/node_modules/playwright');
+const ok=(c,m)=>{ console.log((c?'ok: ':'FAIL: ')+m); if(!c) process.exitCode=1; };
+(async()=>{ const b=await chromium.launch(); const p=await (await b.newContext({viewport:{width:390,height:860},deviceScaleFactor:2,isMobile:true,hasTouch:true})).newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message));
+ await p.addInitScript(()=>{ if(!localStorage.getItem('x')){ localStorage.clear(); localStorage.setItem('x','1'); localStorage.setItem('att_help_seen','1'); localStorage.setItem('att_name','MARIO ROSSI'); } });
+ await p.goto('http://127.0.0.1:8771/v14_full.html'); await p.waitForTimeout(1200);
+ await p.evaluate(()=>{ NAMES.push('MARIO ROSSI'); fillSelect($('name'),NAMES,'MARIO ROSSI','—'); $('name').dispatchEvent(new Event('change',{bubbles:true})); S.commesse=[{id:'c1',nome:'',titolo:'',luogo:'ITALIA',cant:'TARANTO',sist:'',conf:''}]; saveCommesse(); renderQuickLists(); const t=new Date(); setMonth(t.getFullYear(),t.getMonth()+1); goStep(3); });
+ await p.waitForTimeout(400); await p.tap('#todayCard'); await p.waitForTimeout(500);
+ ok(await p.isVisible('#addMore'),'nel foglio «Oggi» c\'è «+ viaggio, navigazione, note»'); await p.tap('#addMore'); await p.waitForTimeout(300);
+ await p.tap('[data-w="NAVIGAZIONE"]'); await p.waitForTimeout(300); ok(await p.isVisible('[data-hf="z"]'),'scelta navigazione: compare «Ore di navigazione»');
+ await p.tap('[data-hf="z"]'); await p.waitForTimeout(300); await p.tap('#pkBody [data-v="3"]'); await p.waitForTimeout(300);
+ await p.fill('#dayBody [data-f="note"]','mare mosso'); await p.fill('#dayBody [data-f="nome"]','X'); await p.tap('#dayClose'); await p.waitForTimeout(500);
+ ok(await p.evaluate(()=>{ const d=S.days[todayIdx()]; return d.w==='NAVIGAZIONE'&&d.z==='3'&&d.note==='mare mosso'; }),'navigazione 3 ore e note salvate nella giornata');
+ await p.screenshot({path:'t14c.png'}); ok(errs.length===0,'nessun errore JS'); await b.close(); })();

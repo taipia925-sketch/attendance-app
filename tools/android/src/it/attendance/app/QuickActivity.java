@@ -38,7 +38,9 @@ public class QuickActivity extends Activity {
     static final String[] ACT_DEFAULT = {"ASSISTENZA TECNICA", "TRAINING", "FORMAZIONE AT", "FORMAZIONE T", "NON-EXECUTION", "FERIE", "DAY OFF", "SOLO VIAGGIO", "MALATTIA"};
     JSONObject st = new JSONObject();
     List<String> acts, comIds = new ArrayList<String>(), comLabels = new ArrayList<String>(), recNome, recTit;
-    String act, comId = "";
+    String act, comId = "", wv = "", hrs = "";
+    static final String[] HOURS = {"0.5","1","1.5","2","2.5","3","3.5","4","4.5","5","5.5","6","6.5","7","7.5","8","9","10","11","12"};
+    Flow wBox, hBox; TextView hLabel; EditText etNote;
     boolean dark;
     int cBg, cInk, cMute, cChip, cLine, cAcc = Color.rgb(29, 69, 212), cAmber;
     Flow actBox, comBox, nomeRec, titRec;
@@ -125,6 +127,9 @@ public class QuickActivity extends Activity {
         nomeRec = new Flow(this, dp(8)); nomeRec.setPadding(0, dp(8), 0, 0); work.addView(nomeRec);
         work.addView(label("Titolo attività")); etTit = input("es. STW/HAT"); work.addView(etTit);
         titRec = new Flow(this, dp(8)); titRec.setPadding(0, dp(8), 0, 0); work.addView(titRec);
+        work.addView(label("Viaggio / navigazione")); wBox = new Flow(this, dp(8)); work.addView(wBox);
+        hLabel = label("Ore"); work.addView(hLabel); hBox = new Flow(this, dp(8)); work.addView(hBox);
+        work.addView(label("Note")); etNote = input("facoltative"); etNote.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES); work.addView(etNote);
         if (tpl != null) { etNome.setText(tpl.optString("nome")); etTit.setText(tpl.optString("titolo")); }
 
         note = text("", 13.5f, cAmber, false);
@@ -153,11 +158,28 @@ public class QuickActivity extends Activity {
         if (extra) actBox.addView(chip(WidgetProvider.nice(act), true, new View.OnClickListener() { public void onClick(View v) { more(); } }));
         else actBox.addView(chip("Altre…", false, new View.OnClickListener() { public void onClick(View v) { more(); } }));
         work.setVisibility(noCom(act) ? View.GONE : View.VISIBLE);
+        renderTravel();
         comBox.removeAllViews();
         if (comIds.isEmpty()) comBox.addView(text("Nessuna commessa: creala nell'app (Profilo → Le mie commesse).", 13.5f, cMute, false));
         for (int i = 0; i < comIds.size(); i++) {
             final String id = comIds.get(i);
             comBox.addView(chip(comLabels.get(i), id.equals(comId), new View.OnClickListener() { public void onClick(View v) { comId = id.equals(comId) ? "" : id; renderChips(); updateNote(); } }));
+        }
+    }
+
+    void renderTravel() {
+        wBox.removeAllViews();
+        String[][] opts = {{"", "Nessuno"}, {"VIAGGIO", "Viaggio"}, {"NAVIGAZIONE", "Navigazione"}};
+        for (final String[] o : opts)
+            wBox.addView(chip(o[1], o[0].equals(wv), new View.OnClickListener() { public void onClick(View v) { wv = o[0]; if (wv.length() == 0) hrs = ""; renderChips(); updateNote(); } }));
+        hBox.removeAllViews();
+        boolean on = wv.length() > 0;
+        hLabel.setVisibility(on ? View.VISIBLE : View.GONE); hBox.setVisibility(on ? View.VISIBLE : View.GONE);
+        if (!on) return;
+        hLabel.setText(wv.equals("VIAGGIO") ? "ORE DI VIAGGIO" : "ORE DI NAVIGAZIONE");
+        for (final String h : HOURS) {
+            TextView c = chip(h.replace('.', ','), h.equals(hrs), new View.OnClickListener() { public void onClick(View v) { hrs = h.equals(hrs) ? "" : h; renderTravel(); updateNote(); } });
+            c.setPadding(dp(13), dp(8), dp(13), dp(8)); hBox.addView(c);
         }
     }
 
@@ -180,6 +202,7 @@ public class QuickActivity extends Activity {
         if (!noCom(act)) {
             if (comId.length() == 0) m.add("commessa");
             if (etNome == null || etNome.getText().toString().trim().length() == 0) m.add("denominazione");
+            if (wv.length() > 0 && hrs.length() == 0) m.add("ore di " + (wv.equals("VIAGGIO") ? "viaggio" : "navigazione"));
         }
         return m;
     }
@@ -197,7 +220,8 @@ public class QuickActivity extends Activity {
         if (who.length() == 0) { note.setText("Apri l'app una volta, così il widget conosce il tuo nome e le tue commesse."); return; }
         String c = noCom(act) ? "" : comId, nome = noCom(act) ? "" : etNome.getText().toString().trim(), tit = noCom(act) ? "" : etTit.getText().toString().trim();
         try {
-            WidgetProvider.addPending(this, who, WidgetProvider.today(), act, c, nome, tit);
+            String ww = noCom(act) ? "" : wv, y = ww.equals("VIAGGIO") ? hrs : "", z = ww.equals("NAVIGAZIONE") ? hrs : "", nt = noCom(act) ? "" : etNote.getText().toString().trim();
+            WidgetProvider.addPending(this, who, WidgetProvider.today(), act, c, nome, tit, ww, y, z, nt);
             boolean partial = !missing().isEmpty();
             Toast.makeText(this, partial ? "Giornata salvata: manca ancora qualcosa" : "Giornata inserita ✓", Toast.LENGTH_SHORT).show();
             finish();
