@@ -1,0 +1,10 @@
+const { chromium } = require('/opt/node-tools/node_modules/playwright');
+const W=process.cwd()+'/';
+(async()=>{ const b=await chromium.launch(); const p=await (await b.newContext({viewport:{width:390,height:790},deviceScaleFactor:1,isMobile:true,hasTouch:true})).newPage();
+ await p.addInitScript(()=>{ localStorage.clear(); localStorage.setItem('att_month',JSON.stringify([2026,10])); localStorage.setItem('att_help_seen','1'); localStorage.setItem('att_name','MARIO ROSSI'); });
+ await p.goto('http://127.0.0.1:8771/v13_full.html'); await p.waitForTimeout(800);
+ await p.evaluate(()=>{ NAMES.push('MARIO ROSSI'); fillSelect($('name'),NAMES,'MARIO ROSSI','—'); $('name').dispatchEvent(new Event('change',{bubbles:true})); goStep(3); });
+ await p.setInputFiles('#file1',[0,1,2,3,4,5].map(x=>W+'bench/img/A_app_chiaro_'+x+'.png'));
+ await p.waitForFunction(()=>/letto|letti|Non ho trovato|Errore/.test(document.getElementById('parseMsg').textContent),null,{timeout:300000}); await p.waitForTimeout(800);
+ const t=await p.evaluate(()=>S.days.map(d=>d.t)); require('fs').writeFileSync(W+'days_times.json',JSON.stringify(t)); console.log('giorni con orari:',t.filter(x=>x.some(Boolean)).length);
+ await b.close(); })();

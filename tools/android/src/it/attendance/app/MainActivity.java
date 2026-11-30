@@ -47,7 +47,7 @@ public class MainActivity extends Activity {
     static final String START = "https://" + HOST + "/index.html";
     static final String SITE = "https://taipia925-sketch.github.io/attendance-app/index.html";
     static final String XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-    static final int VERSION = 3;            // uguale a android:versionCode
+    static final int VERSION = 4;            // uguale a android:versionCode
     static final int REQ_FILE = 1, REQ_SAVE = 2;
 
     WebView web;
@@ -143,7 +143,7 @@ public class MainActivity extends Activity {
         root.requestApplyInsets();
         if (Build.VERSION.SDK_INT >= 33) {      // «indietro» con i gesti di Android recente
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, new OnBackInvokedCallback() {
-                @Override public void onBackInvoked() { if (web != null && web.canGoBack()) web.goBack(); else finish(); }
+                @Override public void onBackInvoked() { handleBack(); }
             });
         }
     }
@@ -272,7 +272,12 @@ public class MainActivity extends Activity {
         super.onActivityResult(req, res, data);
     }
 
-    @Override public void onBackPressed() {
-        if (web != null && web.canGoBack()) web.goBack(); else super.onBackPressed();
+    /* «indietro»: prima chiede alla pagina (chiude fogli, toglie la scelta dei giorni, torna al Mese); solo se non c'è altro si esce */
+    void handleBack() {
+        if (web == null) { finish(); return; }
+        web.evaluateJavascript("(function(){try{return window.attBack?window.attBack():false}catch(e){return false}})()", new android.webkit.ValueCallback<String>() {
+            @Override public void onReceiveValue(String v) { if (!"true".equals(v)) finish(); }
+        });
     }
+    @Override public void onBackPressed() { handleBack(); }
 }
