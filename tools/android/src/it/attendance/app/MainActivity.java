@@ -3,6 +3,7 @@ package it.attendance.app;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ClipData;
+import android.content.ComponentName;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.res.Configuration;
@@ -47,7 +48,7 @@ public class MainActivity extends Activity {
     static final String START = "https://" + HOST + "/index.html";
     static final String SITE = "https://taipia925-sketch.github.io/attendance-app/index.html";
     static final String XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-    static final int VERSION = 4;            // uguale a android:versionCode
+    static final int VERSION = 5;            // uguale a android:versionCode
     static final int REQ_FILE = 1, REQ_SAVE = 2;
 
     WebView web;
@@ -105,6 +106,7 @@ public class MainActivity extends Activity {
             }
         });
         web.loadUrl(START);
+        if (getIntent() != null && getIntent().getBooleanExtra("oggi", false)) askToday(60);
         new Thread(new Runnable() { public void run() { checkUpdate(); } }).start();
     }
 
@@ -208,6 +210,31 @@ public class MainActivity extends Activity {
 
     /* chiamato dall'app quando si tocca «Scarica Excel» */
     class Bridge {
+        /* widget «Oggi»: l'app web comunica lo stato della giornata */
+        @JavascriptInterface public void widget(String json) {
+            try { getSharedPreferences(WidgetProvider.PREFS, MODE_PRIVATE).edit().putString("state", json).apply(); WidgetProvider.refresh(getApplicationContext()); } catch (Exception e) { }
+        }
+        /* giornate inserite col tasto OK del widget: l'app le prende e le unisce ai suoi dati */
+        @JavascriptInterface public String takePending() {
+            try {
+                android.content.SharedPreferences sp = getSharedPreferences(WidgetProvider.PREFS, MODE_PRIVATE);
+                String v = sp.getString("pending", "[]");
+                if (!"[]".equals(v)) sp.edit().putString("pending", "[]").apply();
+                return v;
+            } catch (Exception e) { return "[]"; }
+        }
+        @JavascriptInterface public void pinWidget() {
+            runOnUiThread(new Runnable() { public void run() {
+                try {
+                    if (Build.VERSION.SDK_INT >= 26) {
+                        android.appwidget.AppWidgetManager m = android.appwidget.AppWidgetManager.getInstance(MainActivity.this);
+                        if (m.isRequestPinAppWidgetSupported()) { m.requestPinAppWidget(new ComponentName(MainActivity.this, WidgetProvider.class), null, null); return; }
+                    }
+                    Toast.makeText(MainActivity.this, "Tieni premuto sulla Home → Widget → Attendance", Toast.LENGTH_LONG).show();
+                } catch (Exception e) { Toast.makeText(MainActivity.this, "Tieni premuto sulla Home → Widget → Attendance", Toast.LENGTH_LONG).show(); }
+            } });
+        }
+        @JavascriptInterface public void finish() { runOnUiThread(new Runnable() { public void run() { MainActivity.this.finish(); } }); }
         @JavascriptInterface public void save(final String name, final String b64) {
             final byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
             runOnUiThread(new Runnable() { public void run() {
@@ -270,6 +297,18 @@ public class MainActivity extends Activity {
             return;
         }
         super.onActivityResult(req, res, data);
+    }
+
+    /* tocco sul widget: apre la scheda «Oggi» appena l'app è pronta */
+    void askToday(final int tries) {
+        if (web == null || tries <= 0) return;
+        web.evaluateJavascript("(function(){try{return window.attToday?window.attToday('w'):false}catch(e){return false}})()", new android.webkit.ValueCallback<String>() {
+            @Override public void onReceiveValue(String v) { if (!"true".equals(v)) web.postDelayed(new Runnable() { public void run() { askToday(tries - 1); } }, 400); }
+        });
+    }
+    @Override protected void onNewIntent(Intent i) {
+        super.onNewIntent(i); setIntent(i);
+        if (i != null && i.getBooleanExtra("oggi", false)) askToday(40);
     }
 
     /* «indietro»: prima chiede alla pagina (chiude fogli, toglie la scelta dei giorni, torna al Mese); solo se non c'è altro si esce */
