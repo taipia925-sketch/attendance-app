@@ -45,7 +45,7 @@ import java.util.Arrays;
 public class MainActivity extends Activity {
     static final String HOST = "appassets.androidplatform.net";
     static final String START = "https://" + HOST + "/index.html";
-    static final String SITE = "https://attendance-app-it.netlify.app/index.html";
+    static final String SITE = "https://taipia925-sketch.github.io/attendance-app/index.html";
     static final String XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
     static final int VERSION = 3;            // uguale a android:versionCode
     static final int REQ_FILE = 1, REQ_SAVE = 2;

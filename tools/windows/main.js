@@ -4,7 +4,7 @@
 const { app, BrowserWindow, protocol, net, session, shell, dialog, Menu } = require("electron");
 const path = require("path"), fs = require("fs"), crypto = require("crypto");
 
-const SITE = process.env.ATT_UPDATE_URL || "https://attendance-app-it.netlify.app/index.html";
+const SITE = process.env.ATT_UPDATE_URL || "https://taipia925-sketch.github.io/attendance-app/index.html";
 const BUNDLED = path.join(__dirname, "www");
 app.setName("Attendance");
 if (process.env.ATT_USERDATA) app.setPath("userData", process.env.ATT_USERDATA);
