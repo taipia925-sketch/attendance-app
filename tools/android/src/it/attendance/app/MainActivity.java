@@ -48,7 +48,7 @@ public class MainActivity extends Activity {
     static final String START = "https://" + HOST + "/index.html";
     static final String SITE = "https://taipia925-sketch.github.io/attendance-app/index.html";
     static final String XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-    static final int VERSION = 8;            // uguale a android:versionCode
+    static final int VERSION = 9;            // uguale a android:versionCode
     static final int REQ_FILE = 1, REQ_SAVE = 2;
 
     WebView web;
@@ -183,6 +183,21 @@ public class MainActivity extends Activity {
     }
     static byte[] sha1(byte[] b) throws Exception { return MessageDigest.getInstance("SHA-1").digest(b); }
 
+    boolean updateReady = false;
+    AlertDialog updDlg;
+    /* l'aggiornamento è già scaricato: la finestra non si chiude toccando fuori, e ricompare finché non lo si applica */
+    void showUpdateDialog() {
+        if (isFinishing() || !updateReady || (updDlg != null && updDlg.isShowing())) return;
+        updDlg = new AlertDialog.Builder(MainActivity.this)
+            .setTitle("Aggiornamento")
+            .setMessage("È pronta una nuova versione di Attendance. I tuoi dati restano dove sono.")
+            .setCancelable(false)
+            .setPositiveButton("Aggiorna ora", new DialogInterface.OnClickListener() { public void onClick(DialogInterface di, int w) { updateReady = false; web.loadUrl(START); } })
+            .setNegativeButton("Più tardi", null)
+            .show();
+    }
+    @Override protected void onResume() { super.onResume(); if (updateReady) showUpdateDialog(); }
+
     void checkUpdate() {
         try {
             HttpURLConnection c = (HttpURLConnection) new URL(SITE + "?v=" + System.currentTimeMillis()).openConnection();
@@ -196,15 +211,8 @@ public class MainActivity extends Activity {
             OutputStream o = new FileOutputStream(tmp); o.write(b); o.close();
             if (!tmp.renameTo(new File(d, "index.html"))) return;
             OutputStream v = new FileOutputStream(new File(d, "programma.txt")); v.write(String.valueOf(VERSION).getBytes("UTF-8")); v.close();
-            runOnUiThread(new Runnable() { public void run() {
-                if (isFinishing()) return;
-                new AlertDialog.Builder(MainActivity.this)
-                    .setTitle("Aggiornamento")
-                    .setMessage("È pronta una nuova versione di Attendance. I tuoi dati restano dove sono.")
-                    .setPositiveButton("Aggiorna ora", new DialogInterface.OnClickListener() { public void onClick(DialogInterface di, int w) { web.loadUrl(START); } })
-                    .setNegativeButton("Più tardi", null)
-                    .show();
-            } });
+            updateReady = true;
+            runOnUiThread(new Runnable() { public void run() { showUpdateDialog(); } });
         } catch (Exception e) { /* senza internet: si usa la versione già presente */ }
     }
 
