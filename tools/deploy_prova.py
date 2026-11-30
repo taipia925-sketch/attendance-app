@@ -17,6 +17,7 @@ local={"/prova/index.html":"prova/index.html"}
 if len(sys.argv)>1: local={a.split("=",1)[0]:a.split("=",1)[1] for a in sys.argv[1:]}
 for k,v in local.items(): mp[k]=hashlib.sha1(open(v,"rb").read()).hexdigest()
 d=json.loads(call("POST",f"{API}/sites/{SITE}/deploys",json.dumps({"files":mp}).encode()))
+if "id" not in d: sys.exit("risposta Netlify: "+json.dumps(d)[:400])
 dep=d["id"]; req=d.get("required",[]); print("deploy",dep,"da caricare:",len(req))
 by_sha={}
 for k,v in local.items(): by_sha[mp[k]]=(k,v)
