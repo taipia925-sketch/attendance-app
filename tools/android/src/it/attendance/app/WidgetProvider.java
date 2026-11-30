@@ -48,8 +48,7 @@ public class WidgetProvider extends AppWidgetProvider {
     static int id(Context c, String name) { return c.getResources().getIdentifier(name, "id", c.getPackageName()); }
 
     static PendingIntent open(Context c, int code) {
-        Intent i = new Intent(c, MainActivity.class);
-        i.putExtra("oggi", true);
+        Intent i = new Intent(c, QuickActivity.class);          // finestrella sopra la Home: non apre l'app
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         return PendingIntent.getActivity(c, code, i, PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0));
     }
@@ -108,25 +107,29 @@ public class WidgetProvider extends AppWidgetProvider {
         return v;
     }
 
-    /* «OK ✓»: registra la giornata come l'ultima compilata; l'app la importa alla prossima apertura */
+    /* scrive la giornata «in attesa»: l'app web la importa alla prossima apertura */
+    static void addPending(Context c, String who, String date, String act, String com, String nome, String titolo) throws Exception {
+        SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        JSONObject p = new JSONObject();
+        p.put("who", who); p.put("date", date); p.put("act", act); p.put("com", com == null ? "" : com);
+        p.put("nome", nome == null ? "" : nome); p.put("titolo", titolo == null ? "" : titolo);
+        JSONArray arr = new JSONArray(sp.getString("pending", "[]"));
+        for (int k = arr.length() - 1; k >= 0; k--) if (date.equals(arr.getJSONObject(k).optString("date"))) arr.remove(k);   // una sola voce per giorno
+        arr.put(p);
+        String sum = nice(act) + (nome != null && nome.length() > 0 ? " · " + nome : "");
+        sp.edit().putString("pending", arr.toString()).putString("okDate", date).putString("okSummary", sum).apply();
+        refresh(c);
+    }
+    static String nice(String a) { return a == null || a.length() == 0 ? "" : a.substring(0, 1) + a.substring(1).toLowerCase(Locale.ITALIAN); }
+
+    /* «OK ✓» sul widget: come l'ultima giornata compilata */
     static void doOk(Context c) throws Exception {
         SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         String s = sp.getString("state", "");
         if (s.length() == 0) throw new Exception("niente stato");
         JSONObject o = new JSONObject(s), t = o.optJSONObject("tpl");
         if (t == null) throw new Exception("niente modello");
-        String tod = today();
-        JSONObject p = new JSONObject();
-        p.put("who", o.optString("who")); p.put("date", tod);
-        p.put("act", t.optString("act")); p.put("com", t.optString("com"));
-        p.put("nome", t.optString("nome")); p.put("titolo", t.optString("titolo"));
-        JSONArray arr = new JSONArray(sp.getString("pending", "[]"));
-        for (int k = arr.length() - 1; k >= 0; k--) if (tod.equals(arr.getJSONObject(k).optString("date"))) arr.remove(k);   // una sola voce per giorno
-        arr.put(p);
-        String act = t.optString("act");
-        String sum = act.substring(0, 1) + act.substring(1).toLowerCase(Locale.ITALIAN) + (t.optString("nome").length() > 0 ? " · " + t.optString("nome") : "");
-        sp.edit().putString("pending", arr.toString()).putString("okDate", tod).putString("okSummary", sum).apply();
-        refresh(c);
+        addPending(c, o.optString("who"), today(), t.optString("act"), t.optString("com"), t.optString("nome"), t.optString("titolo"));
         Toast.makeText(c, "Giornata inserita ✓", Toast.LENGTH_SHORT).show();
     }
 }

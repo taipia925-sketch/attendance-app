@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="it.attendance.app" android:versionCode="5" android:versionName="1.4">
+    package="it.attendance.app" android:versionCode="6" android:versionName="1.5">
   <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="36" />
   <uses-permission android:name="android.permission.INTERNET" />
   <application android:label="Attendance" android:icon="@mipmap/ic_launcher" android:allowBackup="false"
@@ -12,6 +12,8 @@
         <category android:name="android.intent.category.LAUNCHER" />
       </intent-filter>
     </activity>
+    <activity android:name=".QuickActivity" android:exported="false" android:theme="@style/QuickTheme" android:excludeFromRecents="true"
+        android:taskAffinity="" android:launchMode="singleTop" android:windowSoftInputMode="adjustResize" android:label="Oggi" />
     <receiver android:name=".WidgetProvider" android:exported="true" android:label="Oggi">
       <intent-filter>
         <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
