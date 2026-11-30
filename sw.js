@@ -1,7 +1,7 @@
 /* Attendance: rende la webapp utilizzabile anche senza rete.
    Strategia "prima la rete": se c'è connessione si usa sempre la versione più recente
    (e la si conserva); se manca, si apre l'ultima versione salvata. */
-const CACHE = "attendance-v1";
+const CACHE = "attendance-v2";
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil(
