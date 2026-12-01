@@ -1,0 +1,449 @@
+{
+ "n": 11,
+ "scenes": [
+  {
+   "kicker": "ATTENDANCE",
+   "step": 0,
+   "subs": [
+    [
+     "Benvenuto in Attendance.",
+     0.02,
+     1.36
+    ],
+    [
+     "L'app che prepara il rapportino delle presenze del mese, in formato Excel, già con le formule.",
+     1.75,
+     6.69
+    ],
+    [
+     "Ti mostro come si usa,",
+     7.17,
+     8.23
+    ],
+    [
+     "passo dopo passo.",
+     8.46,
+     9.46
+    ]
+   ]
+  },
+  {
+   "kicker": "PASSO 1 DI 11 · IL SITO",
+   "step": 1,
+   "subs": [
+    [
+     "Si parte dal codice QR.",
+     0.05,
+     1.94
+    ],
+    [
+     "Inquadralo con la fotocamera del telefono:",
+     2.33,
+     4.3
+    ],
+    [
+     "compare il collegamento al sito di Attendance.",
+     4.67,
+     6.86
+    ],
+    [
+     "Toccalo,",
+     7.29,
+     7.72
+    ],
+    [
+     "e il sito si apre nel browser.",
+     7.96,
+     9.59
+    ]
+   ]
+  },
+  {
+   "kicker": "PASSO 2 DI 11 · ANDROID",
+   "step": 2,
+   "subs": [
+    [
+     "Ora trasformiamo il sito in un'app.",
+     0.03,
+     2.14
+    ],
+    [
+     "Importante:",
+     2.59,
+     3.31
+    ],
+    [
+     "aprilo con Chrome, non dentro WhatsApp.",
+     3.58,
+     5.95
+    ],
+    [
+     "Tocca i tre puntini in alto a destra,",
+     6.42,
+     8.3
+    ],
+    [
+     "poi «Installa app».",
+     8.55,
+     9.97
+    ],
+    [
+     "Su alcuni telefoni si chiama «Aggiungi a schermata Home».",
+     10.34,
+     13.31
+    ],
+    [
+     "Conferma con «Installa»:",
+     13.61,
+     15.04
+    ],
+    [
+     "l'icona di Attendance compare tra le tue app.",
+     15.4,
+     17.6
+    ]
+   ]
+  },
+  {
+   "kicker": "PASSO 2 DI 11 · IPHONE",
+   "step": 2,
+   "subs": [
+    [
+     "Su iPhone si usa Safari.",
+     0.04,
+     1.76
+    ],
+    [
+     "Tocca il tasto Condividi, in basso,",
+     2.25,
+     4.4
+    ],
+    [
+     "poi «Aggiungi alla schermata Home»,",
+     4.8,
+     6.69
+    ],
+    [
+     "e infine «Aggiungi».",
+     7.01,
+     8.33
+    ]
+   ]
+  },
+  {
+   "kicker": "PASSO 3 DI 11 · IL CODICE",
+   "step": 3,
+   "subs": [
+    [
+     "Apri Attendance dalla sua icona.",
+     0.09,
+     1.93
+    ],
+    [
+     "Al primo accesso ti chiede il codice:",
+     2.34,
+     4.26
+    ],
+    [
+     "te lo dà il collega che ha creato il programma.",
+     4.65,
+     6.63
+    ],
+    [
+     "Scrivilo e tocca «Apri».",
+     7.06,
+     8.69
+    ],
+    [
+     "Lo inserisci una volta sola.",
+     9.15,
+     10.51
+    ]
+   ]
+  },
+  {
+   "kicker": "PASSO 4 DI 11 · I TUOI DATI",
+   "step": 4,
+   "subs": [
+    [
+     "Ora i tuoi dati.",
+     0.03,
+     0.99
+    ],
+    [
+     "Vai in Profilo e seleziona il tuo nome dall'elenco.",
+     1.47,
+     4.16
+    ],
+    [
+     "I dati restano separati da quelli dei colleghi che usano lo stesso dispositivo.",
+     4.64,
+     8.73
+    ]
+   ]
+  },
+  {
+   "kicker": "PASSO 5 DI 11 · LE COMMESSE",
+   "step": 5,
+   "subs": [
+    [
+     "Poi salva le tue commesse,",
+     0.06,
+     1.57
+    ],
+    [
+     "così potrai sceglierle con un tocco.",
+     1.81,
+     3.59
+    ],
+    [
+     "Sempre da Profilo, tocca «Le mie commesse»,",
+     4.05,
+     6.71
+    ],
+    [
+     "scegli luogo, cantiere e sistema,",
+     7.14,
+     9.45
+    ],
+    [
+     "e salva.",
+     9.75,
+     10.25
+    ],
+    [
+     "Lo fai una volta sola:",
+     10.66,
+     11.72
+    ],
+    [
+     "le ritrovi ogni mese.",
+     11.98,
+     13.02
+    ]
+   ]
+  },
+  {
+   "kicker": "PASSO 6 DI 11 · IL CALENDARIO",
+   "step": 6,
+   "subs": [
+    [
+     "Adesso il calendario.",
+     0.06,
+     1.4
+    ],
+    [
+     "Torna su Mese:",
+     1.93,
+     2.83
+    ],
+    [
+     "con le frecce in alto scegli il mese da compilare.",
+     3.29,
+     5.84
+    ],
+    [
+     "Poi seleziona i giorni, toccandoli uno per uno,",
+     6.27,
+     9.11
+    ],
+    [
+     "e premi «Modifica».",
+     9.33,
+     10.52
+    ],
+    [
+     "Scegli attività e commessa,",
+     10.99,
+     12.96
+    ],
+    [
+     "scrivi denominazione e titolo:",
+     13.27,
+     15.34
+    ],
+    [
+     "i dati vengono inseriti insieme, per tutti i giorni selezionati.",
+     15.74,
+     19.14
+    ],
+    [
+     "Hai viaggiato o navigato?",
+     19.6,
+     21.08
+    ],
+    [
+     "Tocca «viaggio o navigazione» e indica le ore.",
+     21.52,
+     24.57
+    ],
+    [
+     "Infine premi «Applica».",
+     24.99,
+     26.58
+    ]
+   ]
+  },
+  {
+   "kicker": "PASSO 7 DI 11 · LE ASSENZE",
+   "step": 7,
+   "subs": [
+    [
+     "Ferie, malattia e altre assenze funzionano allo stesso modo:",
+     0.12,
+     3.7
+    ],
+    [
+     "selezioni i giorni, scegli l'assenza,",
+     4.13,
+     6.22
+    ],
+    [
+     "e basta.",
+     6.46,
+     6.92
+    ]
+   ]
+  },
+  {
+   "kicker": "PASSO 8 DI 11 · GLI ORARI",
+   "step": 8,
+   "subs": [
+    [
+     "Gli orari non servono subito.",
+     0.03,
+     1.63
+    ],
+    [
+     "A fine mese, dall'app delle timbrature, fai gli screenshot dei giorni del mese.",
+     2.03,
+     6.14
+    ],
+    [
+     "Poi, in Attendance, tocca «Carica» e scegli gli screenshot.",
+     6.58,
+     10.39
+    ],
+    [
+     "L'app legge gli orari e li mette da sola nei giorni giusti.",
+     10.78,
+     13.95
+    ],
+    [
+     "Verde significa a posto,",
+     14.38,
+     16.03
+    ],
+    [
+     "giallo da completare,",
+     16.36,
+     17.65
+    ],
+    [
+     "rosso da controllare.",
+     18.01,
+     19.38
+    ]
+   ]
+  },
+  {
+   "kicker": "PASSO 9 DI 11 · OGNI SERA",
+   "step": 9,
+   "subs": [
+    [
+     "Se preferisci, puoi inserire la giornata ogni sera.",
+     0.06,
+     2.92
+    ],
+    [
+     "Tocca la scheda Oggi:",
+     3.38,
+     4.66
+    ],
+    [
+     "attività e commessa sono già quelle dell'ultima giornata.",
+     5.09,
+     8.09
+    ],
+    [
+     "Aggiungi denominazione e titolo e premi OK.",
+     8.43,
+     11.35
+    ],
+    [
+     "Così, a fine mese, è già tutto pronto,",
+     11.76,
+     14.04
+    ],
+    [
+     "e mancano solo gli orari.",
+     14.28,
+     15.45
+    ]
+   ]
+  },
+  {
+   "kicker": "PASSO 10 DI 11 · CONTROLLA",
+   "step": 10,
+   "subs": [
+    [
+     "Se un orario manca, il giorno resta da controllare.",
+     0.04,
+     3.05
+    ],
+    [
+     "Tocca «Controlla» e correggilo con un tocco.",
+     3.54,
+     6.23
+    ]
+   ]
+  },
+  {
+   "kicker": "PASSO 11 DI 11 · L'EXCEL",
+   "step": 11,
+   "subs": [
+    [
+     "Ultimo passo:",
+     0.04,
+     0.87
+    ],
+    [
+     "a mese completo la barra diventa verde.",
+     1.23,
+     3.45
+    ],
+    [
+     "Scarica l'Excel:",
+     3.87,
+     4.83
+    ],
+    [
+     "firma e data sono già dentro,",
+     5.16,
+     6.79
+    ],
+    [
+     "e il file è pronto da inviare.",
+     7.07,
+     8.67
+    ]
+   ]
+  },
+  {
+   "kicker": "ATTENDANCE",
+   "step": 0,
+   "subs": [
+    [
+     "Attendance. Le presenze del mese, in ordine.",
+     0.0,
+     2.94
+    ],
+    [
+     "Inquadra il codice per aprirla.",
+     3.34,
+     4.83
+    ]
+   ]
+  }
+ ]
+}
