@@ -1,0 +1,14 @@
+{
+ "scenes": [
+  {"kicker":"ATTENDANCE","title":"","subs":[["Benvenuto in Attendance.",0,1.45],["L'app che prepara il rapportino delle presenze del mese, in formato Excel, già con le formule.",1.7,6.6],["In due minuti vedi come si usa.",6.95,8.9]]},
+  {"kicker":"PASSO 1 DI 8","title":"Installa l'app sul telefono","subs":[["Primo passo: installala sul telefono.",0,2.3],["Apri il menu del browser e scegli «Aggiungi a schermata Home».",2.7,6.3],["Da quel momento è un'app a tutti gli effetti:",6.6,8.9],["funziona anche senza rete e i dati restano sul tuo dispositivo.",9.2,12.8]]},
+  {"kicker":"PASSO 2 DI 8","title":"Crea le tue commesse","subs":[["Secondo passo: le commesse.",0,2.05],["In Profilo, tocca «Le mie commesse»",2.5,5.0],["e scegli luogo, cantiere e sistema.",5.2,7.9],["Le salvi una volta sola e le ritrovi ogni mese.",8.5,11.4]]},
+  {"kicker":"PASSO 3 DI 8","title":"Ogni sera: la giornata di oggi","subs":[["Terzo passo: ogni sera, la giornata.",0,2.9],["Tocca la scheda Oggi.",3.4,4.8],["Attività e commessa sono già quelle dell'ultima giornata.",5.2,8.3],["Scrivi denominazione e titolo, oppure scegli tra i recenti, e premi OK.",8.7,13.3],["Gli orari non servono ora.",13.75,15.4]]},
+  {"kicker":"PASSO 4 DI 8","title":"Viaggio e navigazione","subs":[["Hai viaggiato o navigato?",0,1.8],["Tocca «più viaggio, navigazione, note», scegli il tipo e indica le ore.",2.15,7.1],["Finiscono nelle colonne giuste del file Excel.",7.5,10.1]]},
+  {"kicker":"PASSO 5 DI 8","title":"A fine mese: gli screenshot","subs":[["Quarto passo: a fine mese carica gli screenshot delle timbrature, tutti insieme.",0,5.1],["Gli orari si leggono da soli e vanno ai giorni giusti.",5.5,8.3],["Verde significa a posto, giallo da completare, rosso da controllare.",8.65,13.6]]},
+  {"kicker":"PASSO 6 DI 8","title":"Più giorni insieme","subs":[["Per ferie o malattia, tocca i giorni nel calendario e premi «Modifica»:",0,4.4],["puoi cambiare più giorni in un colpo solo.",4.75,7.25]]},
+  {"kicker":"PASSO 7 DI 8","title":"Controlla un orario","subs":[["Se un orario manca, il giorno diventa rosso.",0,2.7],["Tocca «Controlla» e correggilo con un tocco.",3.2,6.05]]},
+  {"kicker":"PASSO 8 DI 8","title":"Scarica l'Excel","subs":[["Ultimo passo: a mese completo la barra diventa verde.",0,3.5],["Scarica l'Excel: firma e data sono già dentro,",3.85,6.95],["il file è pronto da inviare.",7.1,9.0]]},
+  {"kicker":"ATTENDANCE","title":"","subs":[["Attendance. Le presenze del mese, in ordine.",0,3.0],["Inquadra il codice per aprirla.",3.3,5.1]]}
+ ]
+}
