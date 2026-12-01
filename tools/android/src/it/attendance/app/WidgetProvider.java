@@ -126,12 +126,12 @@ public class WidgetProvider extends AppWidgetProvider {
     }
 
     /* scrive la giornata «in attesa»: l'app web la importa alla prossima apertura */
-    static void addPending(Context c, String who, String date, String act, String com, String nome, String titolo, String wv, String y, String z, String note) throws Exception {
+    static void addPending(Context c, String who, String date, String act, String com, String nome, String titolo, String wv, String y, String z, String note, boolean edit) throws Exception {
         SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         JSONObject p = new JSONObject();
         p.put("who", who); p.put("date", date); p.put("act", act); p.put("com", com == null ? "" : com);
         p.put("nome", nome == null ? "" : nome); p.put("titolo", titolo == null ? "" : titolo);
-        p.put("w", wv == null ? "" : wv); p.put("y", y == null ? "" : y); p.put("z", z == null ? "" : z); p.put("note", note == null ? "" : note);
+        p.put("w", wv == null ? "" : wv); p.put("y", y == null ? "" : y); p.put("z", z == null ? "" : z); p.put("note", note == null ? "" : note); if (edit) p.put("edit", true);
         JSONArray arr = new JSONArray(sp.getString("pending", "[]"));
         for (int k = arr.length() - 1; k >= 0; k--) if (date.equals(arr.getJSONObject(k).optString("date"))) arr.remove(k);   // una sola voce per giorno
         arr.put(p);
@@ -148,7 +148,7 @@ public class WidgetProvider extends AppWidgetProvider {
         if (s.length() == 0) throw new Exception("niente stato");
         JSONObject o = new JSONObject(s), t = o.optJSONObject("tpl");
         if (t == null) throw new Exception("niente modello");
-        addPending(c, o.optString("who"), today(), t.optString("act"), t.optString("com"), t.optString("nome"), t.optString("titolo"), "", "", "", "");
+        addPending(c, o.optString("who"), today(), t.optString("act"), t.optString("com"), t.optString("nome"), t.optString("titolo"), "", "", "", "", false);
         Toast.makeText(c, "Giornata inserita ✓", Toast.LENGTH_SHORT).show();
     }
 }

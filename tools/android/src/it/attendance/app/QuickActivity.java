@@ -46,7 +46,10 @@ public class QuickActivity extends Activity {
     Flow actBox, comBox, nomeRec, titRec;
     LinearLayout work;
     EditText etNome, etTit;
-    TextView note;
+    TextView note, okBtn, subTv;
+    LinearLayout form, doneBox;
+    JSONObject entry;            // la giornata di oggi, se già inserita
+    boolean editing;
 
     int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density + .5f); }
     static boolean noCom(String a) { for (String x : NOCOM) if (x.equals(a)) return true; return false; }
@@ -120,8 +123,11 @@ public class QuickActivity extends Activity {
         TextView sub = text("Senza orari: li carichi a fine mese con gli screenshot.", 13.5f, cMute, false);
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-1, -2); sl.topMargin = dp(2); root.addView(sub, sl);
 
-        root.addView(label("Attività")); actBox = new Flow(this, dp(8)); root.addView(actBox);
-        work = new LinearLayout(this); work.setOrientation(LinearLayout.VERTICAL); root.addView(work);
+        subTv = sub;
+        doneBox = new LinearLayout(this); doneBox.setOrientation(LinearLayout.VERTICAL); doneBox.setVisibility(View.GONE); root.addView(doneBox);
+        form = new LinearLayout(this); form.setOrientation(LinearLayout.VERTICAL); root.addView(form);
+        form.addView(label("Attività")); actBox = new Flow(this, dp(8)); form.addView(actBox);
+        work = new LinearLayout(this); work.setOrientation(LinearLayout.VERTICAL); form.addView(work);
         work.addView(label("Commessa")); comBox = new Flow(this, dp(8)); work.addView(comBox);
         work.addView(label("Denominazione")); etNome = input("es. SERVICE XX"); work.addView(etNome);
         nomeRec = new Flow(this, dp(8)); nomeRec.setPadding(0, dp(8), 0, 0); work.addView(nomeRec);
@@ -133,19 +139,99 @@ public class QuickActivity extends Activity {
         if (tpl != null) { etNome.setText(tpl.optString("nome")); etTit.setText(tpl.optString("titolo")); }
 
         note = text("", 13.5f, cAmber, false);
-        LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(-1, -2); nl.topMargin = dp(14); root.addView(note, nl);
+        LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(-1, -2); nl.topMargin = dp(14); form.addView(note, nl);
 
-        TextView ok = text("OK, inserisci la giornata", 17, Color.WHITE, true); ok.setGravity(Gravity.CENTER); ok.setBackground(round(cAcc, 16, 0, 0));
-        ok.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { save(); } });
-        LinearLayout.LayoutParams ol = new LinearLayout.LayoutParams(-1, dp(56)); ol.topMargin = dp(14); root.addView(ok, ol);
+        okBtn = text("OK, inserisci la giornata", 17, Color.WHITE, true); okBtn.setGravity(Gravity.CENTER); okBtn.setBackground(round(cAcc, 16, 0, 0));
+        okBtn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { save(); } });
+        LinearLayout.LayoutParams ol = new LinearLayout.LayoutParams(-1, dp(56)); ol.topMargin = dp(14); form.addView(okBtn, ol);
         TextView no = text("Annulla", 15, cMute, true); no.setGravity(Gravity.CENTER);
         no.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { finish(); } });
-        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, dp(46)); cl.topMargin = dp(4); root.addView(no, cl);
+        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, dp(46)); cl.topMargin = dp(4); form.addView(no, cl);
 
         setContentView(sv);
         getWindow().setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT);
         renderChips(); renderRecents(); updateNote();
         if (st.optString("who").length() == 0) note.setText("Apri l'app una volta, così il widget conosce il tuo nome e le tue commesse.");
+        entry = todayEntry();
+        if (entry != null) showDone();
+    }
+
+    /* la giornata di oggi, se è già stata inserita: prima la voce «in attesa» del widget (la più recente), poi quella che l'app ha pubblicato */
+    JSONObject todayEntry() {
+        SharedPreferences sp = getSharedPreferences(WidgetProvider.PREFS, MODE_PRIVATE);
+        String tod = WidgetProvider.today();
+        try {
+            JSONArray arr = new JSONArray(sp.getString("pending", "[]"));
+            for (int k = arr.length() - 1; k >= 0; k--) { JSONObject p = arr.getJSONObject(k); if (tod.equals(p.optString("date"))) return p; }
+        } catch (Exception e) { }
+        JSONObject t = st.optJSONObject("today");
+        if (t != null && tod.equals(st.optString("date")) && t.optString("act").length() > 0) return t;
+        if (tod.equals(sp.getString("okDate", "")) || (tod.equals(st.optString("date")) && st.optBoolean("done", false))) {
+            JSONObject o = new JSONObject();          // versione dell'app senza i dettagli: almeno il riassunto
+            try { o.put("summaryOnly", tod.equals(sp.getString("okDate", "")) ? sp.getString("okSummary", st.optString("summary")) : st.optString("summary")); } catch (Exception e) { }
+            return o;
+        }
+        return null;
+    }
+
+    void fillForm(JSONObject e) {
+        if (e.optString("act").length() > 0) act = e.optString("act");
+        comId = e.optString("com"); if (!comIds.contains(comId)) comId = "";
+        etNome.setText(e.optString("nome")); etTit.setText(e.optString("titolo"));
+        wv = e.optString("w"); hrs = "VIAGGIO".equals(wv) ? e.optString("y") : "NAVIGAZIONE".equals(wv) ? e.optString("z") : "";
+        etNote.setText(e.optString("note"));
+        renderChips(); updateNote();
+    }
+
+    void row(String k, String v) {
+        if (v == null || v.length() == 0) return;
+        LinearLayout r = new LinearLayout(this); r.setOrientation(LinearLayout.VERTICAL); r.setPadding(0, dp(7), 0, dp(7));
+        TextView a = text(k.toUpperCase(Locale.ITALIAN), 11, cMute, true); a.setLetterSpacing(.08f); r.addView(a);
+        TextView b = text(v, 16.5f, cInk, true); r.addView(b);
+        doneBox.addView(r);
+    }
+
+    /* «Giornata già inserita»: riepilogo + pulsante per rimodificarla */
+    void showDone() {
+        form.setVisibility(View.GONE); doneBox.setVisibility(View.VISIBLE); doneBox.removeAllViews();
+        subTv.setText("Gli orari li carichi a fine mese con gli screenshot.");
+        LinearLayout card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL); card.setPadding(dp(18), dp(14), dp(18), dp(10));
+        card.setBackground(round(dark ? Color.rgb(14, 44, 36) : Color.rgb(232, 247, 240), 18, dark ? Color.rgb(34, 110, 84) : Color.rgb(160, 214, 190), 1));
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, -2); cp.topMargin = dp(16); doneBox.addView(card, cp);
+        TextView h = text("✓  Giornata già inserita", 18, dark ? Color.rgb(110, 231, 183) : Color.rgb(6, 95, 70), true); card.addView(h);
+        LinearLayout inner = doneBox;                       // le righe vanno nella scheda
+        doneBox = card;
+        String s = entry.optString("summaryOnly");
+        if (s.length() > 0) row("Riepilogo", s);
+        else {
+            String a = entry.optString("act"), c = entry.optString("com"), nome = entry.optString("nome"), tit = entry.optString("titolo"), w = entry.optString("w");
+            row("Attività", WidgetProvider.nice(a));
+            if (!noCom(a)) {
+                int ci = comIds.indexOf(c);
+                row("Commessa", ci >= 0 ? comLabels.get(ci) : c);
+                row("Denominazione", nome); row("Titolo attività", tit);
+                if (w.length() > 0) { String hh = "VIAGGIO".equals(w) ? entry.optString("y") : entry.optString("z"); row("VIAGGIO".equals(w) ? "Viaggio" : "Navigazione", hh.length() > 0 ? hh.replace('.', ',') + " ore" : "ore da indicare"); }
+                row("Note", entry.optString("note"));
+                List<String> m = new ArrayList<String>();
+                if (c.length() == 0) m.add("commessa"); if (nome.length() == 0) m.add("denominazione");
+                if (m.size() > 0) { StringBuilder b = new StringBuilder("Manca ancora: "); for (int i = 0; i < m.size(); i++) b.append(i > 0 ? ", " : "").append(m.get(i)); TextView w2 = text(b.toString(), 13.5f, cAmber, false); w2.setPadding(0, dp(6), 0, dp(4)); card.addView(w2); }
+            }
+        }
+        doneBox = inner;
+        TextView edit = text("Modifica la giornata", 17, Color.WHITE, true); edit.setGravity(Gravity.CENTER); edit.setBackground(round(cAcc, 16, 0, 0));
+        edit.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { startEdit(); } });
+        LinearLayout.LayoutParams el = new LinearLayout.LayoutParams(-1, dp(56)); el.topMargin = dp(16); doneBox.addView(edit, el);
+        TextView close = text("Chiudi", 15, cMute, true); close.setGravity(Gravity.CENTER);
+        close.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { finish(); } });
+        LinearLayout.LayoutParams xl = new LinearLayout.LayoutParams(-1, dp(46)); xl.topMargin = dp(4); doneBox.addView(close, xl);
+    }
+
+    void startEdit() {
+        editing = true;
+        if (entry != null && entry.optString("summaryOnly").length() == 0) fillForm(entry);
+        subTv.setText("Modifica la giornata di oggi. Gli orari restano come sono.");
+        okBtn.setText("Salva le modifiche");
+        doneBox.setVisibility(View.GONE); form.setVisibility(View.VISIBLE);
     }
 
     void renderChips() {
@@ -221,9 +307,9 @@ public class QuickActivity extends Activity {
         String c = noCom(act) ? "" : comId, nome = noCom(act) ? "" : etNome.getText().toString().trim(), tit = noCom(act) ? "" : etTit.getText().toString().trim();
         try {
             String ww = noCom(act) ? "" : wv, y = ww.equals("VIAGGIO") ? hrs : "", z = ww.equals("NAVIGAZIONE") ? hrs : "", nt = noCom(act) ? "" : etNote.getText().toString().trim();
-            WidgetProvider.addPending(this, who, WidgetProvider.today(), act, c, nome, tit, ww, y, z, nt);
+            WidgetProvider.addPending(this, who, WidgetProvider.today(), act, c, nome, tit, ww, y, z, nt, editing);
             boolean partial = !missing().isEmpty();
-            Toast.makeText(this, partial ? "Giornata salvata: manca ancora qualcosa" : "Giornata inserita ✓", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, partial ? "Giornata salvata: manca ancora qualcosa" : editing ? "Giornata aggiornata ✓" : "Giornata inserita ✓", Toast.LENGTH_SHORT).show();
             finish();
         } catch (Exception e) { note.setText("Non riesco a salvare: riprova."); }
     }
