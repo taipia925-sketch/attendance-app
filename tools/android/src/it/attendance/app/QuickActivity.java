@@ -77,7 +77,7 @@ public class QuickActivity extends Activity {
 
     EditText input(String hint) {
         EditText e = new EditText(this); e.setHint(hint); e.setSingleLine(true); e.setTextSize(16); e.setTextColor(cInk); e.setHintTextColor(cMute);
-        e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
+        e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);   // scrive come digiti: niente maiuscole forzate né correzioni
         e.setPadding(dp(14), dp(12), dp(14), dp(12)); e.setBackground(round(cChip, 12, cLine, 1));
         e.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
