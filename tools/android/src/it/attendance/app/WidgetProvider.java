@@ -139,6 +139,14 @@ public class WidgetProvider extends AppWidgetProvider {
         sp.edit().putString("pending", arr.toString()).putString("okDate", date).putString("okSummary", sum).apply();
         refresh(c);
     }
+    /* commessa creata dal foglio del widget: l'app la importa alla prossima apertura (voce «com»), e il foglio la mostra subito */
+    static void addNewCom(Context c, String who, JSONObject newCom) throws Exception {
+        SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        JSONArray arr = new JSONArray(sp.getString("pending", "[]"));
+        JSONObject p = new JSONObject(); p.put("type", "com"); p.put("who", who); p.put("newCom", newCom); arr.put(p);
+        JSONArray nc = new JSONArray(sp.getString("newComs", "[]")); nc.put(newCom);
+        sp.edit().putString("pending", arr.toString()).putString("newComs", nc.toString()).apply();
+    }
     static String nice(String a) { return a == null || a.length() == 0 ? "" : a.substring(0, 1) + a.substring(1).toLowerCase(Locale.ITALIAN); }
 
     /* «OK ✓» sul widget: come l'ultima giornata compilata */

@@ -17,7 +17,11 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.text.TextUtils;
+import android.widget.ArrayAdapter;
 import android.widget.EditText;
+import android.widget.ListView;
+import android.widget.AdapterView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -40,10 +44,16 @@ public class QuickActivity extends Activity {
     List<String> acts, comIds = new ArrayList<String>(), comLabels = new ArrayList<String>(), recNome, recTit;
     String act, comId = "", wv = "", hrs = "";
     static final String[] HOURS = {"0.5","1","1.5","2","2.5","3","3.5","4","4.5","5","5.5","6","6.5","7","7.5","8","9","10","11","12"};
-    Flow wBox, hBox; TextView hLabel; EditText etNote;
+    LinearLayout actDd, comDd, wDd, hDd; TextView hLabel; EditText etNote;
+    List<String> comKeys = new ArrayList<String>(), lsLuoghi, lsCant, lsSist;
+    String nLuogo = "", nCant = "", nSist = "";
+    static final String[] DEF_LUOGHI = {"UFFICIO","HOME WORKING","Stabilimento Leonardo - Brescia","Stabilimento Leonardo - La Spezia","ITALIA","EUROPA","MONDO"};
+    static final String[] DEF_CANT = {"TARANTO","BRINDISI","GENOVA","FINCANTIERI MUGGIANO","ARSENALE LA SPEZIA","RIVA TRIGOSO","CASTELLAMMARE","AUGUSTA","CATANIA","NAPOLI","CIVITAVECCHIA","BALIPEDIO - LE GRAZIE","DEN HELDER","DOHA","AL FATTAN - ABU DHABI","MILANO","BOLOGNA","PISA","ROMA","FIRENZE","MESSINA","SINGAPORE"};
+    static final String[] DEF_SIST = {"12.7","20","25","30","40","ODLS20","SCLAR-H","76","127"};
     boolean dark;
     int cBg, cInk, cMute, cChip, cLine, cAcc = Color.rgb(29, 69, 212), cAmber;
-    Flow actBox, comBox, nomeRec, titRec;
+    LinearLayout rowNome, rowTit;
+    TextView recNomeBtn, recTitBtn;
     LinearLayout work;
     EditText etNome, etTit;
     TextView note, okBtn, subTv;
@@ -100,6 +110,12 @@ public class QuickActivity extends Activity {
         recNome = list(st.optJSONArray("recNome")); recTit = list(st.optJSONArray("recTitolo"));
         JSONArray cs = st.optJSONArray("coms");
         if (cs != null) for (int i = 0; i < cs.length(); i++) { JSONObject c = cs.optJSONObject(i); if (c != null) { comIds.add(c.optString("id")); comLabels.add(c.optString("label")); } }
+        JSONObject ls = st.optJSONObject("lists");
+        lsLuoghi = ls != null && ls.optJSONArray("luoghi") != null ? list(ls.optJSONArray("luoghi")) : new ArrayList<String>(java.util.Arrays.asList(DEF_LUOGHI));
+        lsCant = ls != null && ls.optJSONArray("cant") != null ? list(ls.optJSONArray("cant")) : new ArrayList<String>(java.util.Arrays.asList(DEF_CANT));
+        lsSist = ls != null && ls.optJSONArray("sist") != null ? list(ls.optJSONArray("sist")) : new ArrayList<String>(java.util.Arrays.asList(DEF_SIST));
+        if (cs != null) for (int i = 0; i < cs.length(); i++) { JSONObject c = cs.optJSONObject(i); if (c != null) comKeys.add(key(c)); }
+        loadNewComs(sp);
         act = tpl != null && tpl.optString("act").length() > 0 ? tpl.optString("act") : "ASSISTENZA TECNICA";
         comId = tpl != null ? tpl.optString("com") : "";
         if (!comIds.contains(comId)) comId = comIds.size() == 1 ? comIds.get(0) : "";
@@ -126,15 +142,13 @@ public class QuickActivity extends Activity {
         subTv = sub;
         doneBox = new LinearLayout(this); doneBox.setOrientation(LinearLayout.VERTICAL); doneBox.setVisibility(View.GONE); root.addView(doneBox);
         form = new LinearLayout(this); form.setOrientation(LinearLayout.VERTICAL); root.addView(form);
-        form.addView(label("Attività")); actBox = new Flow(this, dp(8)); form.addView(actBox);
+        form.addView(label("Attività")); actDd = dd(new View.OnClickListener() { public void onClick(View v) { pickAct(); } }); form.addView(actDd);
         work = new LinearLayout(this); work.setOrientation(LinearLayout.VERTICAL); form.addView(work);
-        work.addView(label("Commessa")); comBox = new Flow(this, dp(8)); work.addView(comBox);
-        work.addView(label("Denominazione")); etNome = input("es. SERVICE XX"); work.addView(etNome);
-        nomeRec = new Flow(this, dp(8)); nomeRec.setPadding(0, dp(8), 0, 0); work.addView(nomeRec);
-        work.addView(label("Titolo attività")); etTit = input("es. STW/HAT"); work.addView(etTit);
-        titRec = new Flow(this, dp(8)); titRec.setPadding(0, dp(8), 0, 0); work.addView(titRec);
-        work.addView(label("Viaggio / navigazione")); wBox = new Flow(this, dp(8)); work.addView(wBox);
-        hLabel = label("Ore"); work.addView(hLabel); hBox = new Flow(this, dp(8)); work.addView(hBox);
+        work.addView(label("Commessa")); comDd = dd(new View.OnClickListener() { public void onClick(View v) { pickCom(); } }); work.addView(comDd);
+        work.addView(label("Denominazione")); etNome = input("es. SERVICE XX"); rowNome = withRecents(etNome, recNome); work.addView(rowNome);
+        work.addView(label("Titolo attività")); etTit = input("es. STW/HAT"); rowTit = withRecents(etTit, recTit); work.addView(rowTit);
+        work.addView(label("Viaggio / navigazione")); wDd = dd(new View.OnClickListener() { public void onClick(View v) { pickTravel(); } }); work.addView(wDd);
+        hLabel = label("Ore"); work.addView(hLabel); hDd = dd(new View.OnClickListener() { public void onClick(View v) { pickHours(); } }); work.addView(hDd);
         work.addView(label("Note")); etNote = input("facoltative"); etNote.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES); work.addView(etNote);
         if (tpl != null) { etNome.setText(tpl.optString("nome")); etTit.setText(tpl.optString("titolo")); }
 
@@ -150,7 +164,7 @@ public class QuickActivity extends Activity {
 
         setContentView(sv);
         getWindow().setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT);
-        renderChips(); renderRecents(); updateNote();
+        renderFields(); updateNote();
         if (st.optString("who").length() == 0) note.setText("Apri l'app una volta, così il widget conosce il tuo nome e le tue commesse.");
         entry = todayEntry();
         if (entry != null) showDone();
@@ -180,7 +194,7 @@ public class QuickActivity extends Activity {
         etNome.setText(e.optString("nome")); etTit.setText(e.optString("titolo"));
         wv = e.optString("w"); hrs = "VIAGGIO".equals(wv) ? e.optString("y") : "NAVIGAZIONE".equals(wv) ? e.optString("z") : "";
         etNote.setText(e.optString("note"));
-        renderChips(); updateNote();
+        renderFields(); updateNote();
     }
 
     void row(String k, String v) {
@@ -234,53 +248,156 @@ public class QuickActivity extends Activity {
         doneBox.setVisibility(View.GONE); form.setVisibility(View.VISIBLE);
     }
 
-    void renderChips() {
-        actBox.removeAllViews();
-        boolean extra = true;
-        for (final String a : COMMON) {
-            if (a.equals(act)) extra = false;
-            actBox.addView(chip(WidgetProvider.nice(a), a.equals(act), new View.OnClickListener() { public void onClick(View v) { act = a; renderChips(); updateNote(); } }));
-        }
-        if (extra) actBox.addView(chip(WidgetProvider.nice(act), true, new View.OnClickListener() { public void onClick(View v) { more(); } }));
-        else actBox.addView(chip("Altre…", false, new View.OnClickListener() { public void onClick(View v) { more(); } }));
+    /* ── campi a tendina ── */
+    LinearLayout dd(View.OnClickListener l) {
+        LinearLayout r = new LinearLayout(this); r.setOrientation(LinearLayout.HORIZONTAL); r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(dp(14), dp(13), dp(12), dp(13)); r.setBackground(round(cChip, 12, cLine, 1));
+        TextView t = text("", 16, cInk, true); t.setSingleLine(true); t.setEllipsize(TextUtils.TruncateAt.END); r.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        r.addView(text("▾", 18, cMute, true)); r.setTag(t); r.setOnClickListener(l); return r;
+    }
+    void setDd(LinearLayout r, String s, boolean placeholder) {
+        TextView t = (TextView) r.getTag(); t.setText(s); t.setTextColor(placeholder ? cMute : cInk); t.setTypeface(placeholder ? Typeface.DEFAULT : Typeface.DEFAULT_BOLD);
+    }
+
+    interface Pick { void on(int index); }
+    EditText plain(String hint) {
+        EditText e = new EditText(this); e.setHint(hint); e.setSingleLine(true); e.setTextSize(16); e.setTextColor(cInk); e.setHintTextColor(cMute);
+        e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        e.setPadding(dp(14), dp(12), dp(14), dp(12)); e.setBackground(round(cChip, 12, cLine, 1)); return e;
+    }
+
+    /* elenco da scegliere (con ricerca se è lungo) */
+    void pick(String title, final List<String> items, final int sel, final Pick cb) {
+        final AlertDialog dlg = new AlertDialog.Builder(this).create();
+        LinearLayout lay = new LinearLayout(this); lay.setOrientation(LinearLayout.VERTICAL); lay.setPadding(dp(18), dp(16), dp(18), dp(10));
+        lay.addView(text(title, 18, cInk, true));
+        final List<Integer> idx = new ArrayList<Integer>(); final List<String> shown = new ArrayList<String>();
+        final EditText q = items.size() > 10 ? plain("Cerca…") : null;
+        if (q != null) { LinearLayout.LayoutParams ql = new LinearLayout.LayoutParams(-1, -2); ql.topMargin = dp(10); lay.addView(q, ql); }
+        final ListView lv = new ListView(this); lv.setDivider(null); lv.setBackgroundColor(Color.TRANSPARENT);
+        final ArrayAdapter<String> ad = new ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, shown) {
+            @Override public View getView(int pos, View cv, ViewGroup parent) {
+                TextView v = (TextView) super.getView(pos, cv, parent); boolean on = pos < idx.size() && idx.get(pos) == sel;
+                v.setTextColor(on ? (dark ? Color.rgb(169, 192, 255) : cAcc) : cInk); v.setTextSize(16); v.setTypeface(on ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT); v.setPadding(dp(6), dp(13), dp(6), dp(13)); return v;
+            }
+        };
+        lv.setAdapter(ad);
+        final Runnable refill = new Runnable() { public void run() {
+            String f = q == null ? "" : q.getText().toString().trim().toLowerCase(Locale.ITALIAN); idx.clear(); shown.clear();
+            for (int i = 0; i < items.size(); i++) if (f.length() == 0 || items.get(i).toLowerCase(Locale.ITALIAN).contains(f)) { idx.add(i); shown.add(items.get(i)); }
+            ad.notifyDataSetChanged(); } };
+        refill.run();
+        if (q != null) q.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
+            public void onTextChanged(CharSequence s, int a, int b, int c) { }
+            public void afterTextChanged(Editable s) { refill.run(); } });
+        lv.setOnItemClickListener(new AdapterView.OnItemClickListener() { public void onItemClick(AdapterView<?> p, View v, int pos, long id) { int i = idx.get(pos); dlg.dismiss(); cb.on(i); } });
+        LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(-1, Math.min(dp(380), dp(50) * Math.max(1, items.size()) + dp(8))); ll.topMargin = dp(8); lay.addView(lv, ll);
+        dlg.setView(lay); dlg.show();
+        if (dlg.getWindow() != null) dlg.getWindow().setBackgroundDrawable(round(cBg, 20, cLine, 1));
+    }
+
+    void pickAct() {
+        final List<String> items = new ArrayList<String>(); int sel = -1;
+        for (int i = 0; i < acts.size(); i++) { items.add(WidgetProvider.nice(acts.get(i))); if (acts.get(i).equals(act)) sel = i; }
+        pick("Attività", items, sel, new Pick() { public void on(int i) { act = acts.get(i); renderFields(); updateNote(); } });
+    }
+    void pickCom() {
+        final List<String> items = new ArrayList<String>(comLabels); items.add("＋  Nuova commessa…");
+        pick("Commessa", items, comIds.indexOf(comId), new Pick() { public void on(int i) { if (i >= comIds.size()) newCom(); else { comId = comIds.get(i); renderFields(); updateNote(); } } });
+    }
+    void pickTravel() {
+        final String[] v = {"", "VIAGGIO", "NAVIGAZIONE"}; List<String> items = new ArrayList<String>(); items.add("Nessuno"); items.add("Viaggio"); items.add("Navigazione");
+        int sel = 0; for (int i = 0; i < v.length; i++) if (v[i].equals(wv)) sel = i;
+        pick("Viaggio / navigazione", items, sel, new Pick() { public void on(int i) { wv = v[i]; if (wv.length() == 0) hrs = ""; renderFields(); updateNote(); } });
+    }
+    void pickHours() {
+        List<String> items = new ArrayList<String>(); int sel = -1;
+        for (int i = 0; i < HOURS.length; i++) { items.add(HOURS[i].replace('.', ',') + " ore"); if (HOURS[i].equals(hrs)) sel = i; }
+        pick(wv.equals("VIAGGIO") ? "Ore di viaggio" : "Ore di navigazione", items, sel, new Pick() { public void on(int i) { hrs = HOURS[i]; renderFields(); updateNote(); } });
+    }
+
+    void renderFields() {
+        setDd(actDd, WidgetProvider.nice(act), false);
         work.setVisibility(noCom(act) ? View.GONE : View.VISIBLE);
-        renderTravel();
-        comBox.removeAllViews();
-        if (comIds.isEmpty()) comBox.addView(text("Nessuna commessa: creala nell'app (Profilo → Le mie commesse).", 13.5f, cMute, false));
-        for (int i = 0; i < comIds.size(); i++) {
-            final String id = comIds.get(i);
-            comBox.addView(chip(comLabels.get(i), id.equals(comId), new View.OnClickListener() { public void onClick(View v) { comId = id.equals(comId) ? "" : id; renderChips(); updateNote(); } }));
+        int ci = comIds.indexOf(comId);
+        setDd(comDd, ci >= 0 ? comLabels.get(ci) : (comIds.isEmpty() ? "Crea la prima commessa" : "Scegli la commessa"), ci < 0);
+        setDd(wDd, wv.equals("VIAGGIO") ? "Viaggio" : wv.equals("NAVIGAZIONE") ? "Navigazione" : "Nessuno", false);
+        boolean on = wv.length() > 0; hLabel.setVisibility(on ? View.VISIBLE : View.GONE); hDd.setVisibility(on ? View.VISIBLE : View.GONE);
+        if (on) { hLabel.setText(wv.equals("VIAGGIO") ? "ORE DI VIAGGIO" : "ORE DI NAVIGAZIONE"); setDd(hDd, hrs.length() == 0 ? "Scegli le ore" : hrs.replace('.', ',') + " ore", hrs.length() == 0); }
+    }
+
+    /* campo di testo con, a destra, la tendina dei valori recenti */
+    LinearLayout withRecents(final EditText et, List<String> vals) {
+        LinearLayout row = new LinearLayout(this); row.setOrientation(LinearLayout.HORIZONTAL); row.setGravity(Gravity.CENTER_VERTICAL);
+        row.addView(et, new LinearLayout.LayoutParams(0, -2, 1));
+        final List<String> recent = new ArrayList<String>(); for (String s : vals) if (s.length() > 0 && recent.size() < 15) recent.add(s);
+        if (!recent.isEmpty()) {
+            TextView b = text("▾", 20, cMute, true); b.setGravity(Gravity.CENTER); b.setBackground(round(cChip, 12, cLine, 1));
+            b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+                pick("Usati di recente", recent, -1, new Pick() { public void on(int i) { et.setText(recent.get(i)); et.setSelection(recent.get(i).length()); } }); } });
+            LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(dp(50), dp(48)); bl.leftMargin = dp(8); row.addView(b, bl);
         }
+        return row;
     }
 
-    void renderTravel() {
-        wBox.removeAllViews();
-        String[][] opts = {{"", "Nessuno"}, {"VIAGGIO", "Viaggio"}, {"NAVIGAZIONE", "Navigazione"}};
-        for (final String[] o : opts)
-            wBox.addView(chip(o[1], o[0].equals(wv), new View.OnClickListener() { public void onClick(View v) { wv = o[0]; if (wv.length() == 0) hrs = ""; renderChips(); updateNote(); } }));
-        hBox.removeAllViews();
-        boolean on = wv.length() > 0;
-        hLabel.setVisibility(on ? View.VISIBLE : View.GONE); hBox.setVisibility(on ? View.VISIBLE : View.GONE);
-        if (!on) return;
-        hLabel.setText(wv.equals("VIAGGIO") ? "ORE DI VIAGGIO" : "ORE DI NAVIGAZIONE");
-        for (final String h : HOURS) {
-            TextView c = chip(h.replace('.', ','), h.equals(hrs), new View.OnClickListener() { public void onClick(View v) { hrs = h.equals(hrs) ? "" : h; renderTravel(); updateNote(); } });
-            c.setPadding(dp(13), dp(8), dp(13), dp(8)); hBox.addView(c);
-        }
+    /* ── commesse create dal widget ── */
+    static String key(JSONObject o) { return (o.optString("luogo") + "|" + o.optString("cant") + "|" + o.optString("sist") + "|" + o.optString("conf")).trim().toUpperCase(Locale.ITALIAN); }
+    static String labelOf(JSONObject o) {
+        StringBuilder b = new StringBuilder();
+        for (String k : new String[]{"cant", "luogo", "sist"}) if (o.optString(k).length() > 0) b.append(b.length() > 0 ? " – " : "").append(o.optString(k));
+        return b.length() > 0 ? b.toString() : "(senza nome)";
+    }
+    void loadNewComs(SharedPreferences sp) {
+        try {
+            JSONArray nc = new JSONArray(sp.getString("newComs", "[]")), keep = new JSONArray(); boolean changed = false;
+            for (int i = 0; i < nc.length(); i++) {
+                JSONObject o = nc.getJSONObject(i);
+                if (comIds.contains(o.optString("id")) || comKeys.contains(key(o))) { changed = true; continue; }    // l'app l'ha già importata
+                keep.put(o); comIds.add(o.optString("id")); comLabels.add(labelOf(o)); comKeys.add(key(o));
+            }
+            if (changed) sp.edit().putString("newComs", keep.toString()).apply();
+        } catch (Exception e) { }
     }
 
-    void more() {
-        final String[] items = new String[acts.size()]; for (int i = 0; i < items.length; i++) items[i] = WidgetProvider.nice(acts.get(i));
-        new AlertDialog.Builder(this).setTitle("Attività").setItems(items, new DialogInterface.OnClickListener() {
-            public void onClick(DialogInterface d, int w) { act = acts.get(w); renderChips(); updateNote(); } }).show();
+    void newCom() {
+        nLuogo = ""; nCant = ""; nSist = "";
+        final AlertDialog dlg = new AlertDialog.Builder(this).create();
+        LinearLayout lay = new LinearLayout(this); lay.setOrientation(LinearLayout.VERTICAL); lay.setPadding(dp(18), dp(16), dp(18), dp(12));
+        lay.addView(text("Nuova commessa", 18, cInk, true));
+        lay.addView(label("Tipologia luogo")); final LinearLayout dL = dd(null); setDd(dL, "Scegli", true); lay.addView(dL);
+        lay.addView(label("Cantiere / Città")); final LinearLayout dC = dd(null); setDd(dC, "Scegli", true); lay.addView(dC);
+        lay.addView(label("Sistema / Prodotto")); final LinearLayout dS = dd(null); setDd(dS, "Scegli", true); lay.addView(dS);
+        lay.addView(label("Configurazione (facoltativa)")); final EditText eConf = plain("es. Lionfish Top"); lay.addView(eConf);
+        dL.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { pick("Tipologia luogo", lsLuoghi, lsLuoghi.indexOf(nLuogo), new Pick() { public void on(int i) { nLuogo = lsLuoghi.get(i); setDd(dL, nLuogo, false); } }); } });
+        dC.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { pick("Cantiere / Città", lsCant, lsCant.indexOf(nCant), new Pick() { public void on(int i) { nCant = lsCant.get(i); setDd(dC, nCant, false); } }); } });
+        dS.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { pick("Sistema / Prodotto", lsSist, lsSist.indexOf(nSist), new Pick() { public void on(int i) { nSist = lsSist.get(i); setDd(dS, nSist, false); } }); } });
+        final TextView err = text("", 13.5f, cAmber, false); lay.addView(err);
+        LinearLayout btns = new LinearLayout(this); btns.setOrientation(LinearLayout.HORIZONTAL); btns.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        TextView no = text("Annulla", 15, cMute, true); no.setPadding(dp(16), dp(12), dp(16), dp(12)); no.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { dlg.dismiss(); } });
+        TextView go = text("Crea commessa", 15, Color.WHITE, true); go.setPadding(dp(18), dp(12), dp(18), dp(12)); go.setBackground(round(cAcc, 12, 0, 0));
+        go.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+            String conf = eConf.getText().toString().trim();
+            if (nLuogo.length() == 0 && nCant.length() == 0 && nSist.length() == 0 && conf.length() == 0) { err.setText("Scegli almeno il cantiere o il luogo."); return; }
+            if (st.optString("who").length() == 0) { err.setText("Apri l'app una volta, così il widget conosce il tuo nome."); return; }
+            dlg.dismiss(); createCom(nLuogo, nCant, nSist, conf); } });
+        btns.addView(no); LinearLayout.LayoutParams gl2 = new LinearLayout.LayoutParams(-2, -2); gl2.leftMargin = dp(6); btns.addView(go, gl2);
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, -2); bl.topMargin = dp(14); lay.addView(btns, bl);
+        ScrollView sv2 = new ScrollView(this); sv2.addView(lay);
+        dlg.setView(sv2); dlg.show();
+        if (dlg.getWindow() != null) dlg.getWindow().setBackgroundDrawable(round(cBg, 20, cLine, 1));
     }
 
-    void renderRecents() { fill(nomeRec, recNome, etNome); fill(titRec, recTit, etTit); }
-    void fill(Flow box, List<String> vals, final EditText target) {
-        box.removeAllViews(); int n = 0;
-        for (final String v : vals) { if (n++ >= 6 || v.length() == 0) continue;
-            TextView c = chip(v, false, new View.OnClickListener() { public void onClick(View x) { target.setText(v); target.setSelection(v.length()); } });
-            c.setTextSize(13.5f); c.setPadding(dp(12), dp(7), dp(12), dp(7)); box.addView(c); }
+    void createCom(String luogo, String cant, String sist, String conf) {
+        try {
+            JSONObject o = new JSONObject(); o.put("luogo", luogo); o.put("cant", cant); o.put("sist", sist); o.put("conf", conf);
+            int same = comKeys.indexOf(key(o));
+            if (same >= 0) { comId = comIds.get(same); renderFields(); updateNote(); Toast.makeText(this, "Questa commessa esiste già: l'ho scelta", Toast.LENGTH_SHORT).show(); return; }
+            String id = "w" + Long.toString(System.currentTimeMillis(), 36); o.put("id", id);
+            WidgetProvider.addNewCom(this, st.optString("who"), o);
+            comIds.add(id); comLabels.add(labelOf(o)); comKeys.add(key(o)); comId = id;
+            renderFields(); updateNote(); Toast.makeText(this, "Commessa creata ✓", Toast.LENGTH_SHORT).show();
+        } catch (Exception e) { note.setText("Non riesco a creare la commessa: riprova."); }
     }
 
     List<String> missing() {
