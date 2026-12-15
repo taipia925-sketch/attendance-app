@@ -147,6 +147,28 @@ public class WidgetProvider extends AppWidgetProvider {
         JSONArray nc = new JSONArray(sp.getString("newComs", "[]")); nc.put(newCom);
         sp.edit().putString("pending", arr.toString()).putString("newComs", nc.toString()).apply();
     }
+    /* modifiche dal foglio del widget a storico e commesse: l'app le applica alla prossima apertura (voci «rec», «comedit», «comdel») */
+    private static void addOp(Context c, JSONObject p) throws Exception {
+        SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        JSONArray arr = new JSONArray(sp.getString("pending", "[]")); arr.put(p); sp.edit().putString("pending", arr.toString()).apply();
+    }
+    static void addRecOp(Context c, String who, String field, String old, String nw) throws Exception {
+        JSONObject p = new JSONObject(); p.put("type", "rec"); p.put("who", who); p.put("field", field); p.put("old", old); p.put("new", nw == null ? "" : nw); addOp(c, p);
+    }
+    static void addComEdit(Context c, String who, String id, JSONObject fields) throws Exception {
+        JSONObject p = new JSONObject(); p.put("type", "comedit"); p.put("who", who); p.put("id", id); p.put("fields", fields); addOp(c, p);
+        SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        JSONArray nc = new JSONArray(sp.getString("newComs", "[]"));
+        for (int i = 0; i < nc.length(); i++) { JSONObject o = nc.getJSONObject(i); if (id.equals(o.optString("id"))) for (String k : new String[]{"luogo", "cant", "sist", "conf"}) o.put(k, fields.optString(k)); }
+        sp.edit().putString("newComs", nc.toString()).apply();
+    }
+    static void addComDel(Context c, String who, String id) throws Exception {
+        JSONObject p = new JSONObject(); p.put("type", "comdel"); p.put("who", who); p.put("id", id); addOp(c, p);
+        SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        JSONArray nc = new JSONArray(sp.getString("newComs", "[]")), keep = new JSONArray();
+        for (int i = 0; i < nc.length(); i++) if (!id.equals(nc.getJSONObject(i).optString("id"))) keep.put(nc.getJSONObject(i));
+        sp.edit().putString("newComs", keep.toString()).apply();
+    }
     static String nice(String a) { return a == null || a.length() == 0 ? "" : a.substring(0, 1) + a.substring(1).toLowerCase(Locale.ITALIAN); }
 
     /* «OK ✓» sul widget: come l'ultima giornata compilata */
