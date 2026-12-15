@@ -2,6 +2,14 @@ package it.attendance.app;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.DownloadManager;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.IntentFilter;
+import android.content.SharedPreferences;
+import android.os.Environment;
+import android.provider.Settings;
+import org.json.JSONObject;
 import android.content.ClipData;
 import android.content.ComponentName;
 import android.content.DialogInterface;
@@ -48,7 +56,9 @@ public class MainActivity extends Activity {
     static final String START = "https://" + HOST + "/index.html";
     static final String SITE = "https://taipia925-sketch.github.io/attendance-app/index.html";
     static final String XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-    static final int VERSION = 9;            // uguale a android:versionCode
+    static final String APKDIR = "https://taipia925-sketch.github.io/attendance-app/app/";   // version.json + attendance.apk (pubblicati da build.sh)
+    int appCode() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Exception e) { return 0; } }
+    String appName() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return "?"; } }
     static final int REQ_FILE = 1, REQ_SAVE = 2;
 
     WebView web;
@@ -171,7 +181,7 @@ public class MainActivity extends Activity {
     void dropStaleUpdate() {
         try {
             File v = new File(updDir(), "programma.txt");
-            if (updDir().exists() && (!v.exists() || !new String(readAll(new FileInputStream(v)), "UTF-8").equals(String.valueOf(VERSION)))) {
+            if (updDir().exists() && (!v.exists() || !new String(readAll(new FileInputStream(v)), "UTF-8").equals(String.valueOf(appCode())))) {
                 File[] fs = updDir().listFiles(); if (fs != null) for (File f : fs) f.delete();
             }
         } catch (Exception e) { }
@@ -192,32 +202,112 @@ public class MainActivity extends Activity {
             .setTitle("Aggiornamento")
             .setMessage("È pronta una nuova versione di Attendance. I tuoi dati restano dove sono.")
             .setCancelable(false)
-            .setPositiveButton("Aggiorna ora", new DialogInterface.OnClickListener() { public void onClick(DialogInterface di, int w) { updateReady = false; web.loadUrl(START); } })
+            .setPositiveButton("Aggiorna ora", new DialogInterface.OnClickListener() { public void onClick(DialogInterface di, int w) { applyWeb(); } })
             .setNegativeButton("Più tardi", null)
             .show();
     }
     @Override protected void onResume() { super.onResume(); if (updateReady) showUpdateDialog(); }
 
-    void checkUpdate() {
+    void applyWeb() { updateReady = false; web.clearCache(true); web.loadUrl(START + "?r=" + System.currentTimeMillis()); }
+
+    /* pagina (index.html): "new" = scaricata una versione nuova, "same", "error" */
+    String checkWeb() {
         try {
             HttpURLConnection c = (HttpURLConnection) new URL(SITE + "?v=" + System.currentTimeMillis()).openConnection();
             c.setConnectTimeout(8000); c.setReadTimeout(60000); c.setUseCaches(false);
-            if (c.getResponseCode() != 200) return;
+            if (c.getResponseCode() != 200) return "error";
             byte[] b = readAll(c.getInputStream());
-            if (b.length < 100000 || !new String(b, "UTF-8").contains("id=\"pl\"")) return;   // non è la pagina dell'app
-            if (Arrays.equals(sha1(b), sha1(readAll(open("index.html"))))) return;            // già aggiornata
+            if (b.length < 100000 || !new String(b, "UTF-8").contains("id=\"pl\"")) return "error";   // non è la pagina dell'app
+            if (Arrays.equals(sha1(b), sha1(readAll(open("index.html"))))) return "same";            // già aggiornata
             File d = updDir(); d.mkdirs();
             File tmp = new File(d, "index.html.tmp");
             OutputStream o = new FileOutputStream(tmp); o.write(b); o.close();
-            if (!tmp.renameTo(new File(d, "index.html"))) return;
-            OutputStream v = new FileOutputStream(new File(d, "programma.txt")); v.write(String.valueOf(VERSION).getBytes("UTF-8")); v.close();
-            updateReady = true;
-            runOnUiThread(new Runnable() { public void run() { showUpdateDialog(); } });
-        } catch (Exception e) { /* senza internet: si usa la versione già presente */ }
+            if (!tmp.renameTo(new File(d, "index.html"))) return "error";
+            OutputStream v = new FileOutputStream(new File(d, "programma.txt")); v.write(String.valueOf(appCode()).getBytes("UTF-8")); v.close();
+            updateReady = true; return "new";
+        } catch (Exception e) { return "error"; }     // senza internet: si usa la versione già presente
     }
+    /* programma (APK): confronta il numero di versione con app/version.json sul sito */
+    JSONObject apkInfo;
+    String checkApk() {
+        try {
+            HttpURLConnection c = (HttpURLConnection) new URL(APKDIR + "version.json?v=" + System.currentTimeMillis()).openConnection();
+            c.setConnectTimeout(8000); c.setReadTimeout(20000); c.setUseCaches(false);
+            if (c.getResponseCode() != 200) return "error";
+            apkInfo = new JSONObject(new String(readAll(c.getInputStream()), "UTF-8"));
+            return apkInfo.optInt("versionCode") > appCode() ? "new" : "same";
+        } catch (Exception e) { return "error"; }
+    }
+
+    /* all'avvio: controlla in silenzio; avvisa solo se c'è qualcosa di nuovo */
+    void checkUpdate() {
+        if ("new".equals(checkWeb())) runOnUiThread(new Runnable() { public void run() { showUpdateDialog(); } });
+        if ("new".equals(checkApk()) && apkInfo.optInt("versionCode") != getSharedPreferences("upd", MODE_PRIVATE).getInt("skip", 0))
+            runOnUiThread(new Runnable() { public void run() { askInstallApk(true); } });
+    }
+
+    /* «Verifica aggiornamenti» (Profilo): controlla pagina e programma e dice com'è la situazione */
+    void manualCheck() {
+        final String w = checkWeb(), a = checkApk();
+        runOnUiThread(new Runnable() { public void run() {
+            if (isFinishing()) return;
+            StringBuilder m = new StringBuilder("Programma installato: versione " + appName() + "\n\n");
+            m.append("Pagina dell'app: ").append("new".equals(w) ? "nuova versione scaricata." : "same".equals(w) ? "già aggiornata." : "non riesco a controllare (internet?).").append("\n");
+            m.append("Programma: ").append("new".equals(a) ? "disponibile la versione " + apkInfo.optString("versionName") + "." : "same".equals(a) ? "già aggiornato." : "non riesco a controllare (internet?).");
+            AlertDialog.Builder b = new AlertDialog.Builder(MainActivity.this).setTitle("Aggiornamenti").setMessage(m.toString());
+            if ("new".equals(a)) {
+                b.setPositiveButton("Scarica e installa", new DialogInterface.OnClickListener() { public void onClick(DialogInterface di, int x) { installApk(); } });
+                if ("new".equals(w)) b.setNeutralButton("Aggiorna solo la pagina", new DialogInterface.OnClickListener() { public void onClick(DialogInterface di, int x) { applyWeb(); } });
+                b.setNegativeButton("Chiudi", null);
+            } else if ("new".equals(w)) {
+                b.setPositiveButton("Aggiorna ora", new DialogInterface.OnClickListener() { public void onClick(DialogInterface di, int x) { applyWeb(); } }).setNegativeButton("Più tardi", null);
+            } else b.setPositiveButton("OK", null);
+            b.show();
+        } });
+    }
+
+    void askInstallApk(final boolean auto) {
+        if (isFinishing() || apkInfo == null) return;
+        final int code = apkInfo.optInt("versionCode");
+        new AlertDialog.Builder(this).setTitle("Nuova versione dell'app")
+            .setMessage("È disponibile la versione " + apkInfo.optString("versionName") + " (hai la " + appName() + "). Si scarica e il telefono ti chiede di confermare l'installazione. I tuoi dati restano.")
+            .setPositiveButton("Scarica e installa", new DialogInterface.OnClickListener() { public void onClick(DialogInterface di, int x) { installApk(); } })
+            .setNegativeButton("Più tardi", new DialogInterface.OnClickListener() { public void onClick(DialogInterface di, int x) { if (auto) getSharedPreferences("upd", MODE_PRIVATE).edit().putInt("skip", code).apply(); } })
+            .show();
+    }
+
+    /* scarica l'APK e apre l'installazione di sistema; se qualcosa non va, lo apre nel browser */
+    void installApk() {
+        final String url = APKDIR + (apkInfo != null ? apkInfo.optString("apk", "attendance.apk") : "attendance.apk") + "?v=" + System.currentTimeMillis();
+        try {
+            if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                Toast.makeText(this, "Consenti ad Attendance di installare app, poi torna qui e riprova", Toast.LENGTH_LONG).show();
+                startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))); return;
+            }
+            final DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+            DownloadManager.Request rq = new DownloadManager.Request(Uri.parse(url)); rq.setTitle("Attendance " + (apkInfo != null ? apkInfo.optString("versionName") : ""));
+            rq.setMimeType("application/vnd.android.package-archive"); rq.setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, "Attendance-nuova.apk");
+            rq.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            final long id = dm.enqueue(rq); Toast.makeText(this, "Scarico la nuova versione…", Toast.LENGTH_LONG).show();
+            BroadcastReceiver r = new BroadcastReceiver() { public void onReceive(Context c, Intent i) {
+                if (i.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1) != id) return;
+                try { unregisterReceiver(this); } catch (Exception e) { }
+                Uri u = dm.getUriForDownloadedFile(id);
+                if (u == null) { openInBrowser(url); return; }
+                try { Intent in = new Intent(Intent.ACTION_VIEW); in.setDataAndType(u, "application/vnd.android.package-archive"); in.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(in); }
+                catch (Exception e) { openInBrowser(url); }
+            } };
+            IntentFilter f = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
+            if (Build.VERSION.SDK_INT >= 33) registerReceiver(r, f, Context.RECEIVER_EXPORTED); else registerReceiver(r, f);
+        } catch (Exception e) { openInBrowser(url); }
+    }
+    void openInBrowser(String url) { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception e) { Toast.makeText(this, "Non riesco ad aprire il download", Toast.LENGTH_LONG).show(); } }
 
     /* chiamato dall'app quando si tocca «Scarica Excel» */
     class Bridge {
+        /* Profilo → «Verifica aggiornamenti» */
+        @JavascriptInterface public String info() { return "{\"code\":" + appCode() + ",\"name\":\"" + appName() + "\"}"; }
+        @JavascriptInterface public void checkUpdates() { new Thread(new Runnable() { public void run() { manualCheck(); } }).start(); }
         /* widget «Oggi»: l'app web comunica lo stato della giornata */
         @JavascriptInterface public void widget(String json) {
             try { getSharedPreferences(WidgetProvider.PREFS, MODE_PRIVATE).edit().putString("state", json).apply(); WidgetProvider.refresh(getApplicationContext()); } catch (Exception e) { }

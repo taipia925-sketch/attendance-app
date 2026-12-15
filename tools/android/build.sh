@@ -29,3 +29,16 @@ zipalign -f -p 4 unsigned.apk aligned.apk
 apksigner sign --ks "$KS" --ks-pass "file:$KP" --out Attendance.apk aligned.apk
 apksigner verify Attendance.apk && echo "firma ok"
 ls -la "$W/apk/Attendance.apk"
+
+# Con PUBLISH_APK=1 il file e il suo numero di versione vanno nel sito (cartella app/): l'app li usa per «Verifica aggiornamenti».
+if [ "${PUBLISH_APK:-0}" = "1" ]; then
+  mkdir -p "$REPO/app"; cp "$W/apk/Attendance.apk" "$REPO/app/attendance.apk"
+  python3 - "$HERE/AndroidManifest.xml" "$REPO/app" <<'PY'
+import re,sys,json,hashlib,os
+m=open(sys.argv[1]).read(); d=sys.argv[2]
+code=int(re.search(r'android:versionCode="(\d+)"',m).group(1)); name=re.search(r'android:versionName="([^"]+)"',m).group(1)
+b=open(os.path.join(d,'attendance.apk'),'rb').read()
+json.dump({"versionCode":code,"versionName":name,"apk":"attendance.apk","size":len(b),"sha256":hashlib.sha256(b).hexdigest()},open(os.path.join(d,'version.json'),'w'),indent=1)
+print("pubblicato app/version.json:",code,name)
+PY
+fi
