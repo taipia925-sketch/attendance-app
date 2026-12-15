@@ -2,6 +2,7 @@ package it.attendance.app;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Context;
 import android.content.DialogInterface;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
@@ -44,7 +45,7 @@ public class QuickActivity extends Activity {
     List<String> acts, comIds = new ArrayList<String>(), comLabels = new ArrayList<String>(), recNome, recTit;
     String act, comId = "", wv = "", hrs = "";
     static final String[] HOURS = {"0.5","1","1.5","2","2.5","3","3.5","4","4.5","5","5.5","6","6.5","7","7.5","8","9","10","11","12"};
-    LinearLayout actDd, comDd, wDd, hDd; TextView hLabel; EditText etNote;
+    LinearLayout actDd, comDd, wDd, hDd;  EditText etNote;
     List<String> comKeys = new ArrayList<String>(), lsLuoghi, lsCant, lsSist;
     List<JSONObject> comObjs = new ArrayList<JSONObject>();      // luogo/cant/sist/conf di ogni commessa (parallela a comIds)
     int editingCom = -1;
@@ -58,10 +59,23 @@ public class QuickActivity extends Activity {
     TextView recNomeBtn, recTitBtn;
     LinearLayout work;
     EditText etNome, etTit;
-    TextView note, okBtn, subTv;
+    TextView note, okBtn, subTv, yBtn;
+    LinearLayout footer;
+    boolean doneMode;
     LinearLayout form, doneBox;
     JSONObject entry;            // la giornata di oggi, se già inserita
     boolean editing;
+
+    /* ScrollView che non supera una certa altezza: il pulsante in fondo resta sempre visibile */
+    static class MaxScroll extends ScrollView {
+        int maxH;
+        MaxScroll(Context c) { super(c); }
+        @Override protected void onMeasure(int w, int h) {
+            if (maxH > 0) { int s = View.MeasureSpec.getSize(h); h = View.MeasureSpec.makeMeasureSpec(s > 0 ? Math.min(s, maxH) : maxH, View.MeasureSpec.AT_MOST); }
+            super.onMeasure(w, h);
+        }
+    }
+    static class Dd { TextView lab, val; }
 
     int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density + .5f); }
     static boolean noCom(String a) { for (String x : NOCOM) if (x.equals(a)) return true; return false; }
@@ -79,7 +93,7 @@ public class QuickActivity extends Activity {
 
     TextView label(String t) {
         TextView v = text(t.toUpperCase(Locale.ITALIAN), 11.5f, cMute, true); v.setLetterSpacing(.08f);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.topMargin = dp(18); lp.bottomMargin = dp(8); v.setLayoutParams(lp); return v;
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.topMargin = dp(12); lp.bottomMargin = dp(4); v.setLayoutParams(lp); return v;
     }
 
     TextView chip(String t, boolean on, View.OnClickListener l) {
@@ -90,7 +104,7 @@ public class QuickActivity extends Activity {
     EditText input(String hint) {
         EditText e = new EditText(this); e.setHint(hint); e.setSingleLine(true); e.setTextSize(16); e.setTextColor(cInk); e.setHintTextColor(cMute);
         e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);   // scrive come digiti: niente maiuscole forzate né correzioni
-        e.setPadding(dp(14), dp(12), dp(14), dp(12)); e.setBackground(round(cChip, 12, cLine, 1));
+        e.setPadding(dp(14), dp(10), dp(14), dp(10)); e.setBackground(round(cChip, 12, cLine, 1));
         e.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
             public void onTextChanged(CharSequence s, int a, int b, int c) { }
@@ -127,45 +141,52 @@ public class QuickActivity extends Activity {
         getWindow().setDimAmount(.5f); getWindow().addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         getWindow().setGravity(Gravity.BOTTOM);
 
-        ScrollView sv = new ScrollView(this); sv.setFillViewport(false);
         float r = dp(28); GradientDrawable sheet = new GradientDrawable(); sheet.setColor(cBg); sheet.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
-        sv.setBackground(sheet);
-        LinearLayout root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setPadding(dp(22), dp(10), dp(22), dp(22));
+        LinearLayout sheetView = new LinearLayout(this); sheetView.setOrientation(LinearLayout.VERTICAL); sheetView.setBackground(sheet);
+        MaxScroll sv = new MaxScroll(this); sv.setFillViewport(false); sv.maxH = (int) (getResources().getDisplayMetrics().heightPixels * 0.88f) - dp(150);
+        sheetView.addView(sv, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setPadding(dp(22), dp(10), dp(22), dp(6));
         sv.addView(root, new ViewGroup.LayoutParams(-1, -2));
 
         View grab = new View(this); grab.setBackground(round(cLine, 3, 0, 0));
-        LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(dp(40), dp(5)); gl.gravity = Gravity.CENTER_HORIZONTAL; gl.bottomMargin = dp(14); root.addView(grab, gl);
+        LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(dp(40), dp(5)); gl.gravity = Gravity.CENTER_HORIZONTAL; gl.bottomMargin = dp(12); root.addView(grab, gl);
 
-        TextView kicker = text("OGGI", 11.5f, cAcc, true); kicker.setLetterSpacing(.1f); if (dark) kicker.setTextColor(Color.rgb(169, 192, 255)); root.addView(kicker);
+        LinearLayout hr = new LinearLayout(this); hr.setOrientation(LinearLayout.HORIZONTAL); hr.setGravity(Gravity.CENTER_VERTICAL); root.addView(hr);
+        LinearLayout hl = new LinearLayout(this); hl.setOrientation(LinearLayout.VERTICAL); hr.addView(hl, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView kicker = text("OGGI", 11.5f, cAcc, true); kicker.setLetterSpacing(.1f); if (dark) kicker.setTextColor(Color.rgb(169, 192, 255)); hl.addView(kicker);
         String d = new SimpleDateFormat("EEEE d MMMM", Locale.ITALIAN).format(new Date());
-        root.addView(text(d.substring(0, 1).toUpperCase(Locale.ITALIAN) + d.substring(1), 25, cInk, true));
-        TextView sub = text("Senza orari: li carichi a fine mese con gli screenshot.", 13.5f, cMute, false);
+        hl.addView(text(d.substring(0, 1).toUpperCase(Locale.ITALIAN) + d.substring(1), 24, cInk, true));
+        yBtn = text("", 13, cAcc, true); yBtn.setPadding(dp(12), dp(7), dp(12), dp(7));
+        yBtn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { applyYesterday(); } });
+        hr.addView(yBtn);
+        TextView sub = text("Senza orari: li carichi a fine mese con gli screenshot.", 13, cMute, false);
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-1, -2); sl.topMargin = dp(2); root.addView(sub, sl);
 
         subTv = sub;
         doneBox = new LinearLayout(this); doneBox.setOrientation(LinearLayout.VERTICAL); doneBox.setVisibility(View.GONE); root.addView(doneBox);
         form = new LinearLayout(this); form.setOrientation(LinearLayout.VERTICAL); root.addView(form);
-        form.addView(label("Attività")); actDd = dd(new View.OnClickListener() { public void onClick(View v) { pickAct(); } }); form.addView(actDd);
+        actDd = dd("Attività", new View.OnClickListener() { public void onClick(View v) { pickAct(); } }); form.addView(actDd);
         work = new LinearLayout(this); work.setOrientation(LinearLayout.VERTICAL); form.addView(work);
-        work.addView(label("Commessa")); comDd = dd(new View.OnClickListener() { public void onClick(View v) { pickCom(); } }); work.addView(comDd);
+        comDd = dd("Commessa", new View.OnClickListener() { public void onClick(View v) { pickCom(); } }); work.addView(comDd);
         work.addView(label("Denominazione")); etNome = input("es. SERVICE XX"); rowNome = withRecents(etNome, "nome", recNome); work.addView(rowNome);
         work.addView(label("Titolo attività")); etTit = input("es. STW/HAT"); rowTit = withRecents(etTit, "titolo", recTit); work.addView(rowTit);
-        work.addView(label("Viaggio / navigazione")); wDd = dd(new View.OnClickListener() { public void onClick(View v) { pickTravel(); } }); work.addView(wDd);
-        hLabel = label("Ore"); work.addView(hLabel); hDd = dd(new View.OnClickListener() { public void onClick(View v) { pickHours(); } }); work.addView(hDd);
+        wDd = dd("Viaggio / navigazione", new View.OnClickListener() { public void onClick(View v) { pickTravel(); } }); work.addView(wDd);
+        hDd = dd("Ore", new View.OnClickListener() { public void onClick(View v) { pickHours(); } }); work.addView(hDd);
         work.addView(label("Note")); etNote = input("facoltative"); etNote.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES); work.addView(etNote);
         if (tpl != null) { etNome.setText(tpl.optString("nome")); etTit.setText(tpl.optString("titolo")); }
 
-        note = text("", 13.5f, cAmber, false);
-        LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(-1, -2); nl.topMargin = dp(14); form.addView(note, nl);
-
+        footer = new LinearLayout(this); footer.setOrientation(LinearLayout.VERTICAL); footer.setPadding(dp(22), dp(4), dp(22), dp(16)); sheetView.addView(footer);
+        note = text("", 13, cAmber, false); LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(-1, -2); nl.bottomMargin = dp(8); footer.addView(note, nl);
+        LinearLayout fr = new LinearLayout(this); fr.setOrientation(LinearLayout.HORIZONTAL); fr.setGravity(Gravity.CENTER_VERTICAL); footer.addView(fr);
+        TextView no = text("Annulla", 15, cMute, true); no.setGravity(Gravity.CENTER); no.setPadding(dp(8), 0, dp(18), 0);
+        no.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { finish(); } });
+        fr.addView(no, new LinearLayout.LayoutParams(-2, dp(56)));
         okBtn = text("OK, inserisci la giornata", 17, Color.WHITE, true); okBtn.setGravity(Gravity.CENTER); okBtn.setBackground(round(cAcc, 16, 0, 0));
         okBtn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { save(); } });
-        LinearLayout.LayoutParams ol = new LinearLayout.LayoutParams(-1, dp(56)); ol.topMargin = dp(14); form.addView(okBtn, ol);
-        TextView no = text("Annulla", 15, cMute, true); no.setGravity(Gravity.CENTER);
-        no.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { finish(); } });
-        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, dp(46)); cl.topMargin = dp(4); form.addView(no, cl);
+        fr.addView(okBtn, new LinearLayout.LayoutParams(0, dp(56), 1));
 
-        setContentView(sv);
+        setContentView(sheetView);
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         getWindow().setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT);
         renderFields(); updateNote();
         if (st.optString("who").length() == 0) note.setText("Apri l'app una volta, così il widget conosce il tuo nome e le tue commesse.");
@@ -210,6 +231,7 @@ public class QuickActivity extends Activity {
 
     /* «Giornata già inserita»: riepilogo + pulsante per rimodificarla */
     void showDone() {
+        doneMode = true; footer.setVisibility(View.GONE); updateYesterday();
         form.setVisibility(View.GONE); doneBox.setVisibility(View.VISIBLE); doneBox.removeAllViews();
         subTv.setText("Gli orari li carichi a fine mese con gli screenshot.");
         LinearLayout card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL); card.setPadding(dp(18), dp(14), dp(18), dp(10));
@@ -244,22 +266,25 @@ public class QuickActivity extends Activity {
     }
 
     void startEdit() {
-        editing = true;
+        editing = true; doneMode = false; footer.setVisibility(View.VISIBLE);
         if (entry != null && entry.optString("summaryOnly").length() == 0) fillForm(entry);
         subTv.setText("Modifica la giornata di oggi. Gli orari restano come sono.");
         okBtn.setText("Salva le modifiche");
-        doneBox.setVisibility(View.GONE); form.setVisibility(View.VISIBLE);
+        doneBox.setVisibility(View.GONE); form.setVisibility(View.VISIBLE); updateYesterday();
     }
 
     /* ── campi a tendina ── */
-    LinearLayout dd(View.OnClickListener l) {
+    LinearLayout dd(String label, View.OnClickListener l) {
         LinearLayout r = new LinearLayout(this); r.setOrientation(LinearLayout.HORIZONTAL); r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPadding(dp(14), dp(13), dp(12), dp(13)); r.setBackground(round(cChip, 12, cLine, 1));
-        TextView t = text("", 16, cInk, true); t.setSingleLine(true); t.setEllipsize(TextUtils.TruncateAt.END); r.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
-        r.addView(text("▾", 18, cMute, true)); r.setTag(t); r.setOnClickListener(l); return r;
+        r.setPadding(dp(14), dp(7), dp(12), dp(7)); r.setBackground(round(cChip, 12, cLine, 1));
+        LinearLayout c = new LinearLayout(this); c.setOrientation(LinearLayout.VERTICAL);
+        Dd d = new Dd(); d.lab = text(label, 11, cMute, false); d.val = text("", 16, cInk, true); d.val.setSingleLine(true); d.val.setEllipsize(TextUtils.TruncateAt.END);
+        c.addView(d.lab); c.addView(d.val); r.addView(c, new LinearLayout.LayoutParams(0, -2, 1));
+        r.addView(text("▾", 18, cMute, true)); r.setTag(d); r.setOnClickListener(l);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.topMargin = dp(8); r.setLayoutParams(lp); return r;
     }
     void setDd(LinearLayout r, String s, boolean placeholder) {
-        TextView t = (TextView) r.getTag(); t.setText(s); t.setTextColor(placeholder ? cMute : cInk); t.setTypeface(placeholder ? Typeface.DEFAULT : Typeface.DEFAULT_BOLD);
+        TextView t = ((Dd) r.getTag()).val; t.setText(s); t.setTextColor(placeholder ? cMute : cInk); t.setTypeface(placeholder ? Typeface.DEFAULT : Typeface.DEFAULT_BOLD);
     }
 
     static abstract class Pick {
@@ -338,19 +363,19 @@ public class QuickActivity extends Activity {
         int ci = comIds.indexOf(comId);
         setDd(comDd, ci >= 0 ? comLabels.get(ci) : (comIds.isEmpty() ? "Crea la prima commessa" : "Scegli la commessa"), ci < 0);
         setDd(wDd, wv.equals("VIAGGIO") ? "Viaggio" : wv.equals("NAVIGAZIONE") ? "Navigazione" : "Nessuno", false);
-        boolean on = wv.length() > 0; hLabel.setVisibility(on ? View.VISIBLE : View.GONE); hDd.setVisibility(on ? View.VISIBLE : View.GONE);
-        if (on) { hLabel.setText(wv.equals("VIAGGIO") ? "ORE DI VIAGGIO" : "ORE DI NAVIGAZIONE"); setDd(hDd, hrs.length() == 0 ? "Scegli le ore" : hrs.replace('.', ',') + " ore", hrs.length() == 0); }
+        boolean on = wv.length() > 0; hDd.setVisibility(on ? View.VISIBLE : View.GONE);
+        if (on) { ((Dd) hDd.getTag()).lab.setText(wv.equals("VIAGGIO") ? "Ore di viaggio" : "Ore di navigazione"); setDd(hDd, hrs.length() == 0 ? "Scegli le ore" : hrs.replace('.', ',') + " ore", hrs.length() == 0); }
     }
 
     /* campo di testo con, a destra, la tendina dei valori recenti */
     LinearLayout withRecents(final EditText et, final String field, final List<String> vals) {
         LinearLayout row = new LinearLayout(this); row.setOrientation(LinearLayout.HORIZONTAL); row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setBackground(round(cChip, 12, cLine, 1)); et.setBackground(null);
         row.addView(et, new LinearLayout.LayoutParams(0, -2, 1));
-        {
-            TextView b = text("▾", 20, cMute, true); b.setGravity(Gravity.CENTER); b.setBackground(round(cChip, 12, cLine, 1));
-            b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { pickRecent(et, field, vals); } });
-            LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(dp(50), dp(48)); bl.leftMargin = dp(8); row.addView(b, bl);
-        }
+        View sep = new View(this); sep.setBackgroundColor(cLine); row.addView(sep, new LinearLayout.LayoutParams(dp(1), dp(26)));
+        TextView b = text("▾", 20, cMute, true); b.setGravity(Gravity.CENTER);
+        b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { pickRecent(et, field, vals); } });
+        row.addView(b, new LinearLayout.LayoutParams(dp(50), dp(46)));
         return row;
     }
 
@@ -477,9 +502,9 @@ public class QuickActivity extends Activity {
         final AlertDialog dlg = new AlertDialog.Builder(this).create();
         LinearLayout lay = new LinearLayout(this); lay.setOrientation(LinearLayout.VERTICAL); lay.setPadding(dp(18), dp(16), dp(18), dp(12));
         lay.addView(text(edit >= 0 ? "Modifica commessa" : "Nuova commessa", 18, cInk, true));
-        lay.addView(label("Tipologia luogo")); final LinearLayout dL = dd(null); setDd(dL, nLuogo.length() > 0 ? nLuogo : "Scegli", nLuogo.length() == 0); lay.addView(dL);
-        lay.addView(label("Cantiere / Città")); final LinearLayout dC = dd(null); setDd(dC, nCant.length() > 0 ? nCant : "Scegli", nCant.length() == 0); lay.addView(dC);
-        lay.addView(label("Sistema / Prodotto")); final LinearLayout dS = dd(null); setDd(dS, nSist.length() > 0 ? nSist : "Scegli", nSist.length() == 0); lay.addView(dS);
+        final LinearLayout dL = dd("Tipologia luogo", null); setDd(dL, nLuogo.length() > 0 ? nLuogo : "Scegli", nLuogo.length() == 0); lay.addView(dL);
+        final LinearLayout dC = dd("Cantiere / Città", null); setDd(dC, nCant.length() > 0 ? nCant : "Scegli", nCant.length() == 0); lay.addView(dC);
+        final LinearLayout dS = dd("Sistema / Prodotto", null); setDd(dS, nSist.length() > 0 ? nSist : "Scegli", nSist.length() == 0); lay.addView(dS);
         lay.addView(label("Configurazione (facoltativa)")); final EditText eConf = plain("es. Lionfish Top"); if (edit >= 0) eConf.setText(comObjs.get(edit).optString("conf")); lay.addView(eConf);
         dL.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { pick("Tipologia luogo", lsLuoghi, lsLuoghi.indexOf(nLuogo), new Pick() { public void on(int i) { nLuogo = lsLuoghi.get(i); setDd(dL, nLuogo, false); } }); } });
         dC.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { pick("Cantiere / Città", lsCant, lsCant.indexOf(nCant), new Pick() { public void on(int i) { nCant = lsCant.get(i); setDd(dC, nCant, false); } }); } });
@@ -521,7 +546,29 @@ public class QuickActivity extends Activity {
         }
         return m;
     }
+    /* «Come ieri»: dice se il foglio è uguale a ieri; se è cambiato, un tocco torna ai valori di ieri */
+    String tplCom(JSONObject t) { String c = t.optString("com"); return comIds.contains(c) ? c : (comIds.size() == 1 ? comIds.get(0) : ""); }
+    boolean sameAsYesterday(JSONObject t) {
+        return act.equals(t.optString("act")) && comId.equals(tplCom(t)) && etNome.getText().toString().trim().equals(t.optString("nome")) && etTit.getText().toString().trim().equals(t.optString("titolo"))
+            && wv.length() == 0 && etNote.getText().toString().trim().length() == 0;
+    }
+    void updateYesterday() {
+        if (yBtn == null || etNote == null) return;
+        JSONObject t = st.optJSONObject("tpl");
+        if (t == null || t.optString("act").length() == 0 || doneMode) { yBtn.setVisibility(View.GONE); return; }
+        boolean same = sameAsYesterday(t); yBtn.setVisibility(View.VISIBLE);
+        yBtn.setText(same ? "✓ Come ieri" : "↺ Come ieri");
+        yBtn.setTextColor(same ? (dark ? Color.rgb(52, 211, 153) : Color.rgb(11, 122, 85)) : (dark ? Color.rgb(169, 192, 255) : cAcc));
+        yBtn.setBackground(round(same ? (dark ? Color.rgb(18, 54, 46) : Color.rgb(220, 245, 235)) : (dark ? Color.rgb(27, 42, 94) : Color.rgb(226, 232, 250)), 99, 0, 0));
+    }
+    void applyYesterday() {
+        JSONObject t = st.optJSONObject("tpl"); if (t == null || sameAsYesterday(t)) return;
+        act = t.optString("act"); comId = tplCom(t); etNome.setText(t.optString("nome")); etTit.setText(t.optString("titolo")); wv = ""; hrs = ""; etNote.setText("");
+        renderFields(); updateNote();
+    }
+
     void updateNote() {
+        updateYesterday();
         if (note == null || st.optString("who").length() == 0) return;
         List<String> m = missing();
         if (m.isEmpty()) { note.setText(""); return; }
